@@ -4,6 +4,7 @@ import AgentPetsCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = SessionStore()
+    let audioManager = AudioManager()
     private var server: LocalStatusServer?
     private var panelManager: PetPanelManager?
     private var simulator: FakeSessionSimulator?
@@ -16,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.panelManager = panelManager
         self.simulator = FakeSessionSimulator(store: store)
 
-        let server = LocalStatusServer(store: store)
+        let server = LocalStatusServer(store: store, audioManager: audioManager)
         do {
             try server.start()
             self.server = server

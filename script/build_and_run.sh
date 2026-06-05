@@ -52,7 +52,17 @@ cat >"$INFO_PLIST" <<PLIST
 PLIST
 
 open_app() {
-  /usr/bin/open -n "$APP_BUNDLE"
+  "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
+}
+
+wait_for_api() {
+  for _ in {1..50}; do
+    if lsof -nP -iTCP:47771 -sTCP:LISTEN >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.1
+  done
+  return 1
 }
 
 case "$MODE" in
@@ -72,7 +82,7 @@ case "$MODE" in
     ;;
   --verify|verify)
     open_app
-    sleep 1
+    wait_for_api
     pgrep -x "$APP_NAME" >/dev/null
     ;;
   *)

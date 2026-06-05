@@ -5,11 +5,13 @@ import AgentPetsCore
 @MainActor
 final class LocalStatusServer {
     private let store: SessionStore
+    private let audioManager: AudioManager?
     private var listener: NWListener?
     private let port: NWEndpoint.Port
 
-    init(store: SessionStore, port: UInt16 = 47771) {
+    init(store: SessionStore, audioManager: AudioManager? = nil, port: UInt16 = 47771) {
         self.store = store
+        self.audioManager = audioManager
         self.port = NWEndpoint.Port(rawValue: port)!
     }
 
@@ -96,9 +98,11 @@ final class LocalStatusServer {
                     return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
                 }
                 let body = try JSONCoding.decoder.decode(UpdatePetStateRequest.self, from: request.body)
+                let oldState = store.session(id: id)?.state
                 guard let pet = store.updateState(id: id, state: body.state, message: body.message) else {
                     return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
                 }
+                audioManager?.playTransition(from: oldState, to: body.state)
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
 

@@ -24,7 +24,8 @@ let package = Package(
                 "Resources/Sounds/downloads"
             ],
             resources: [
-                .process("Resources")
+                .copy("Resources/Pets"),
+                .copy("Resources/Sounds")
             ]
         ),
         .executableTarget(

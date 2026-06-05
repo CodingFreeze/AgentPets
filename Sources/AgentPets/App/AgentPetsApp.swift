@@ -13,6 +13,9 @@ struct AgentPetsApp: App {
             Button("Line Up") {
                 appDelegate.lineUpPets()
             }
+            Button(appDelegate.audioManager.isMuted ? "Unmute" : "Mute") {
+                appDelegate.audioManager.isMuted.toggle()
+            }
             Divider()
             Button("Quit") {
                 NSApplication.shared.terminate(nil)

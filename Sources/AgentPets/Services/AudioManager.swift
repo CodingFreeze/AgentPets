@@ -1,0 +1,94 @@
+import Foundation
+import AppKit
+import AgentPetsCore
+
+@MainActor
+final class AudioManager {
+    var isMuted = false
+    var minimumInterval: TimeInterval = 30
+
+    private let manifest: SoundManifest
+    private var soundsByEvent: [PetSoundEvent: NSSound] = [:]
+    private var lastPlayedAtByEvent: [PetSoundEvent: Date] = [:]
+    private let dateProvider: () -> Date
+
+    init(dateProvider: @escaping () -> Date = Date.init) {
+        self.manifest = SoundManifest.load() ?? SoundManifest(volume: 0.25, events: [:])
+        self.dateProvider = dateProvider
+    }
+
+    func playTransition(from oldState: AgentPetState?, to newState: AgentPetState) {
+        guard oldState != newState, let event = newState.soundEvent else {
+            return
+        }
+        play(event)
+    }
+
+    private func play(_ event: PetSoundEvent) {
+        guard !isMuted else { return }
+
+        let now = dateProvider()
+        if let last = lastPlayedAtByEvent[event],
+           now.timeIntervalSince(last) < minimumInterval {
+            return
+        }
+        lastPlayedAtByEvent[event] = now
+
+        guard let sound = sound(for: event) else { return }
+        sound.volume = Float(manifest.volume)
+        sound.play()
+    }
+
+    private func sound(for event: PetSoundEvent) -> NSSound? {
+        if let sound = soundsByEvent[event] {
+            return sound
+        }
+
+        guard let file = manifest.events[event.rawValue],
+              let url = Bundle.module.resourceURL(
+                named: file.deletingPathExtension,
+                extension: file.pathExtension,
+                subdirectory: "Sounds"
+              ),
+              let sound = NSSound(contentsOf: url, byReference: false) else {
+            return nil
+        }
+
+        soundsByEvent[event] = sound
+        return sound
+    }
+}
+
+private struct SoundManifest: Decodable {
+    var volume: Double
+    var events: [String: String]
+
+    static func load() -> SoundManifest? {
+        guard let url = Bundle.module.resourceURL(
+            named: "sounds",
+            extension: "json",
+            subdirectory: "Sounds"
+        ), let data = try? Data(contentsOf: url) else {
+            return nil
+        }
+
+        return try? JSONDecoder().decode(SoundManifest.self, from: data)
+    }
+}
+
+private extension Bundle {
+    func resourceURL(named name: String, extension pathExtension: String, subdirectory: String) -> URL? {
+        url(forResource: name, withExtension: pathExtension, subdirectory: subdirectory) ??
+            url(forResource: name, withExtension: pathExtension)
+    }
+}
+
+private extension String {
+    var pathExtension: String {
+        (self as NSString).pathExtension
+    }
+
+    var deletingPathExtension: String {
+        (self as NSString).deletingPathExtension
+    }
+}
