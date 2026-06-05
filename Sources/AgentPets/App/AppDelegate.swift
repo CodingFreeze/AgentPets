@@ -5,9 +5,14 @@ import AgentPetsCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = SessionStore()
     private var server: LocalStatusServer?
+    private var panelManager: PetPanelManager?
+    private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+
+        let panelManager = PetPanelManager(store: store)
+        self.panelManager = panelManager
 
         let server = LocalStatusServer(store: store)
         do {
@@ -16,9 +21,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             print("Failed to start AgentPets API: \(error)")
         }
+
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .agentPetsStoreChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.panelManager?.syncPanels() }
+        })
+
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .agentPetsLineupRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let request = notification.object as? LineupRequest ?? LineupRequest()
+            Task { @MainActor in
+                self?.panelManager?.lineUp(edge: request.edge, spacing: request.spacing)
+            }
+        })
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        observers.forEach(NotificationCenter.default.removeObserver)
         server?.stop()
     }
 
@@ -27,9 +52,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func lineUpPets() {
-        NotificationCenter.default.post(
-            name: .agentPetsLineupRequested,
-            object: LineupRequest(edge: .right, spacing: 12)
-        )
+        panelManager?.lineUp(edge: .right, spacing: 12)
     }
 }
