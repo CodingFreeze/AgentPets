@@ -1,0 +1,46 @@
+import Foundation
+
+public struct SpawnPetRequest: Codable, Equatable, Sendable {
+    public var id: String?
+    public var name: String
+    public var projectPath: String?
+    public var state: AgentPetState?
+
+    public init(
+        id: String? = nil,
+        name: String,
+        projectPath: String? = nil,
+        state: AgentPetState? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.projectPath = projectPath
+        self.state = state
+    }
+}
+
+public struct UpdatePetStateRequest: Codable, Equatable, Sendable {
+    public var state: AgentPetState
+    public var message: String?
+
+    public init(state: AgentPetState, message: String? = nil) {
+        self.state = state
+        self.message = message
+    }
+}
+
+public struct PetsListResponse: Codable, Equatable, Sendable {
+    public var pets: [PetSession]
+
+    public init(pets: [PetSession]) {
+        self.pets = pets
+    }
+}
+
+public struct APIErrorResponse: Codable, Equatable, Sendable {
+    public var error: String
+
+    public init(error: String) {
+        self.error = error
+    }
+}

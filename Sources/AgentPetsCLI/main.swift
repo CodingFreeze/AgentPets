@@ -1,3 +1,192 @@
 import Foundation
+import AgentPetsCore
 
-print("agent-pets placeholder")
+enum CLIError: Error, CustomStringConvertible {
+    case usage(String)
+    case invalidState(String)
+    case server(String)
+
+    var description: String {
+        switch self {
+        case .usage(let message), .invalidState(let message), .server(let message):
+            return message
+        }
+    }
+}
+
+struct AgentPetsCLI {
+    let baseURL = URL(string: "http://127.0.0.1:47771")!
+
+    func run(arguments: [String]) async throws {
+        guard let command = arguments.first else {
+            throw CLIError.usage(Self.usage)
+        }
+
+        switch command {
+        case "spawn":
+            try await spawn(Array(arguments.dropFirst()))
+        case "set":
+            try await set(Array(arguments.dropFirst()))
+        case "remove":
+            try await remove(Array(arguments.dropFirst()))
+        case "lineup":
+            try await post(path: "/v1/layout/lineup", body: LineupRequest(edge: .right, spacing: 12))
+            print("lined up pets")
+        case "demo":
+            try await postEmpty(path: "/v1/demo")
+            print("started demo")
+        case "list":
+            let response: PetsListResponse = try await get(path: "/v1/pets")
+            for pet in response.pets {
+                print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
+            }
+        default:
+            throw CLIError.usage(Self.usage)
+        }
+    }
+
+    private func spawn(_ args: [String]) async throws {
+        let name = value(after: "--name", in: args) ?? "Agent"
+        let id = value(after: "--id", in: args)
+        let projectPath = value(after: "--project", in: args)
+        let stateValue = value(after: "--state", in: args)
+        let state = try stateValue.map(parseState)
+        let request = SpawnPetRequest(id: id, name: name, projectPath: projectPath, state: state)
+        let pet: PetSession = try await post(path: "/v1/pets", body: request)
+        print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
+    }
+
+    private func set(_ args: [String]) async throws {
+        guard args.count >= 2 else {
+            throw CLIError.usage("usage: agent-pets set <id> <state> [--message text]")
+        }
+        let id = try escapedPathComponent(args[0])
+        let state = try parseState(args[1])
+        let message = value(after: "--message", in: args)
+        let request = UpdatePetStateRequest(state: state, message: message)
+        let pet: PetSession = try await post(path: "/v1/pets/\(id)/state", body: request)
+        print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
+    }
+
+    private func remove(_ args: [String]) async throws {
+        guard let rawId = args.first else {
+            throw CLIError.usage("usage: agent-pets remove <id>")
+        }
+        let id = try escapedPathComponent(rawId)
+        try await delete(path: "/v1/pets/\(id)")
+        print("removed \(rawId)")
+    }
+
+    private func parseState(_ raw: String) throws -> AgentPetState {
+        guard let state = AgentPetState(rawValue: raw) else {
+            throw CLIError.invalidState("invalid state: \(raw)")
+        }
+        return state
+    }
+
+    private func value(after flag: String, in args: [String]) -> String? {
+        guard let index = args.firstIndex(of: flag), args.indices.contains(index + 1) else {
+            return nil
+        }
+        return args[index + 1]
+    }
+
+    private func get<T: Decodable>(path: String) async throws -> T {
+        let (data, response) = try await send(URLRequest(url: url(path: path)))
+        try validate(response: response, data: data)
+        return try JSONCoding.decoder.decode(T.self, from: data)
+    }
+
+    @discardableResult
+    private func post<T: Encodable, U: Decodable>(path: String, body: T) async throws -> U {
+        var request = URLRequest(url: url(path: path))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONCoding.encoder.encode(body)
+        let (data, response) = try await send(request)
+        try validate(response: response, data: data)
+        return try JSONCoding.decoder.decode(U.self, from: data)
+    }
+
+    private func post<T: Encodable>(path: String, body: T) async throws {
+        var request = URLRequest(url: url(path: path))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONCoding.encoder.encode(body)
+        let (data, response) = try await send(request)
+        try validate(response: response, data: data)
+    }
+
+    private func postEmpty(path: String) async throws {
+        var request = URLRequest(url: url(path: path))
+        request.httpMethod = "POST"
+        let (data, response) = try await send(request)
+        try validate(response: response, data: data)
+    }
+
+    private func delete(path: String) async throws {
+        var request = URLRequest(url: url(path: path))
+        request.httpMethod = "DELETE"
+        let (data, response) = try await send(request)
+        try validate(response: response, data: data)
+    }
+
+    private func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        do {
+            return try await URLSession.shared.data(for: request)
+        } catch let error as URLError where error.isConnectionFailure {
+            throw CLIError.server("AgentPets API is not running. Launch it with ./script/build_and_run.sh first.")
+        }
+    }
+
+    private func url(path: String) -> URL {
+        URL(string: path, relativeTo: baseURL)!
+    }
+
+    private func escapedPathComponent(_ value: String) throws -> String {
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/?#")
+        guard let escaped = value.addingPercentEncoding(withAllowedCharacters: allowed) else {
+            throw CLIError.usage("invalid id: \(value)")
+        }
+        return escaped
+    }
+
+    private func validate(response: URLResponse, data: Data) throws {
+        guard let http = response as? HTTPURLResponse else { return }
+        guard (200..<300).contains(http.statusCode) else {
+            if let error = try? JSONCoding.decoder.decode(APIErrorResponse.self, from: data) {
+                throw CLIError.server(error.error)
+            }
+            throw CLIError.server("AgentPets API returned HTTP \(http.statusCode)")
+        }
+    }
+
+    static let usage = """
+    usage:
+      agent-pets spawn [--id id] [--name name] [--project path] [--state state]
+      agent-pets set <id> <state> [--message text]
+      agent-pets remove <id>
+      agent-pets lineup
+      agent-pets demo
+      agent-pets list
+    """
+}
+
+private extension URLError {
+    var isConnectionFailure: Bool {
+        switch code {
+        case .cannotConnectToHost, .cannotFindHost, .networkConnectionLost, .notConnectedToInternet, .timedOut:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+do {
+    try await AgentPetsCLI().run(arguments: Array(CommandLine.arguments.dropFirst()))
+} catch {
+    FileHandle.standardError.write(Data("\(error)\n".utf8))
+    exit(1)
+}
