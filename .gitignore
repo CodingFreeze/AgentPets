@@ -1,0 +1,6 @@
+.build/
+dist/
+.DS_Store
+.superpowers/
+Sources/AgentPets/Resources/Pets/downloads/
+Sources/AgentPets/Resources/Sounds/downloads/
