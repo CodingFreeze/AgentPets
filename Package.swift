@@ -19,6 +19,10 @@ let package = Package(
             name: "AgentPets",
             dependencies: ["AgentPetsCore"],
             path: "Sources/AgentPets",
+            exclude: [
+                "Resources/Pets/downloads",
+                "Resources/Sounds/downloads"
+            ],
             resources: [
                 .process("Resources")
             ]

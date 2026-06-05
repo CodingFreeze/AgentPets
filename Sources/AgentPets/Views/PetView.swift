@@ -11,11 +11,7 @@ struct PetView: View {
                     .fill(glowColor.opacity(0.18))
                     .frame(width: 88, height: 88)
                     .overlay(
-                        Text(face)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                            .frame(width: 74, height: 46)
+                        SpriteAnimationView(state: session.state)
                     )
                     .shadow(
                         color: glowColor.opacity(0.5),
@@ -36,19 +32,6 @@ struct PetView: View {
         .padding(8)
         .background(.clear)
         .help(helpText)
-    }
-
-    private var face: String {
-        switch session.state {
-        case .idle: return "zZ"
-        case .coding: return "</>"
-        case .researching: return "??"
-        case .waitingForUser: return "!"
-        case .done: return "OK"
-        case .blocked: return "!!"
-        case .error: return "X"
-        case .longRunning: return ".."
-        }
     }
 
     private var glowColor: Color {

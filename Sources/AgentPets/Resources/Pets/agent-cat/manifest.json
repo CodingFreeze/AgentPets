@@ -1,0 +1,17 @@
+{
+  "id": "agent-cat",
+  "displayName": "Agent Cat",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "scale": 3,
+  "animations": {
+    "idle": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "coding": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "researching": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "waiting_for_user": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "done": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "blocked": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "error": { "file": "idle.png", "frames": 1, "fps": 1 },
+    "long_running": { "file": "idle.png", "frames": 1, "fps": 1 }
+  }
+}
