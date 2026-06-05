@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = SessionStore()
     private var server: LocalStatusServer?
     private var panelManager: PetPanelManager?
+    private var simulator: FakeSessionSimulator?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -13,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panelManager = PetPanelManager(store: store)
         self.panelManager = panelManager
+        self.simulator = FakeSessionSimulator(store: store)
 
         let server = LocalStatusServer(store: store)
         do {
@@ -40,10 +42,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.panelManager?.lineUp(edge: request.edge, spacing: request.spacing)
             }
         })
+
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .agentPetsDemoRequested,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.simulator?.startDemo()
+                self?.panelManager?.lineUp(edge: .right, spacing: 12)
+            }
+        })
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         observers.forEach(NotificationCenter.default.removeObserver)
+        simulator?.stop()
         server?.stop()
     }
 
