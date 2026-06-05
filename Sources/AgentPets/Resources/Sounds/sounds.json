@@ -1,10 +1,10 @@
 {
   "volume": 0.25,
   "events": {
-    "spawned": "spawn.ogg",
-    "attention": "attention.ogg",
-    "done": "done.ogg",
-    "blocked": "blocked.ogg",
-    "error": "error.ogg"
+    "spawned": "spawn.aiff",
+    "attention": "attention.aiff",
+    "done": "done.aiff",
+    "blocked": "blocked.aiff",
+    "error": "error.aiff"
   }
 }

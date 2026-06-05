@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        ProcessInfo.processInfo.disableAutomaticTermination("AgentPets keeps local API and overlay panels alive")
 
         let panelManager = PetPanelManager(store: store)
         self.panelManager = panelManager

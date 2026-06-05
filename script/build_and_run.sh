@@ -51,8 +51,12 @@ cat >"$INFO_PLIST" <<PLIST
 </plist>
 PLIST
 
+run_app() {
+  "$APP_BINARY"
+}
+
 open_app() {
-  "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
+  nohup "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
 }
 
 wait_for_api() {
@@ -67,7 +71,7 @@ wait_for_api() {
 
 case "$MODE" in
   run)
-    open_app
+    run_app
     ;;
   --debug|debug)
     lldb -- "$APP_BINARY"

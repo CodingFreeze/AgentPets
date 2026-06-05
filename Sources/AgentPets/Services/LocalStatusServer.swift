@@ -33,6 +33,7 @@ final class LocalStatusServer {
         }
         listener.start(queue: .main)
         self.listener = listener
+        NSLog("AgentPets API listening on http://127.0.0.1:\(port)")
         print("AgentPets API listening on http://127.0.0.1:\(port)")
     }
 
