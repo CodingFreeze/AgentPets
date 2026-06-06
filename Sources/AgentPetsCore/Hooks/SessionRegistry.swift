@@ -40,7 +40,11 @@ public struct SessionRegistry {
     }
 
     private func fileURL(forCwd cwd: String) -> URL {
-        let digest = SHA256.hash(data: Data(cwd.utf8))
+        // Normalize so the hook driver (which writes Claude Code's cwd) and the MCP
+        // server (which reads its own currentDirectoryPath) resolve to the same file
+        // even when one path is symlinked (e.g. /tmp vs /private/tmp on macOS).
+        let normalized = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
+        let digest = SHA256.hash(data: Data(normalized.utf8))
         let name = digest.map { String(format: "%02x", $0) }.joined()
         return directory.appendingPathComponent("\(name).json")
     }

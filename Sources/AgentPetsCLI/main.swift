@@ -208,6 +208,8 @@ struct AgentPetsCLI {
         let overrides = environmentOverrides()
         let config = PetConfigResolver.resolve(tool: tool, overrides: overrides, project: project, global: global)
 
+        let registry = SessionRegistry.applicationSupportRegistry()
+
         switch AgentStateMapper.outcome(for: event, depth: config.stateDepth) {
         case .spawn(let state):
             let name = event.cwd.map { ($0 as NSString).lastPathComponent } ?? "Agent"
@@ -216,18 +218,16 @@ struct AgentPetsCLI {
                 state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
             )
             _ = try? await postQuietly(path: "/v1/pets", body: request)
-            if let cwd = event.cwd {
-                SessionRegistry.applicationSupportRegistry().register(petId: sessionId, cwd: cwd)
-            }
+            if let cwd = event.cwd { registry.register(petId: sessionId, cwd: cwd) }
         case .setState(let state):
             guard let id = try? escapedPathComponent(sessionId) else { return }
             _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
         case .remove:
             guard let id = try? escapedPathComponent(sessionId) else { return }
             try? await deleteQuietly(path: "/v1/pets/\(id)")
-            if let cwd = event.cwd {
-                SessionRegistry.applicationSupportRegistry().unregister(cwd: cwd)
-            }
+            // Registry is a best-effort cache: a stale entry is a harmless lookup miss,
+            // so we unregister regardless of whether the DELETE reached the app.
+            if let cwd = event.cwd { registry.unregister(cwd: cwd) }
         case .ignore:
             break
         }

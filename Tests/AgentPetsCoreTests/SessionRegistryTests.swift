@@ -38,4 +38,18 @@ final class SessionRegistryTests: XCTestCase {
         registry.register(petId: "new", cwd: "/p")
         XCTAssertEqual(registry.petId(forCwd: "/p"), "new")
     }
+
+    func testLookupNormalizesSymlinkedCwd() throws {
+        // A registration written under a symlinked path must be found via its resolved
+        // real path (and vice versa), so the hook driver and MCP server agree.
+        let real = root.appendingPathComponent("realdir")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        let link = root.appendingPathComponent("linkdir")
+        try? FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+
+        let registry = SessionRegistry(directory: root)
+        registry.register(petId: "pet-sym", cwd: link.path)
+        XCTAssertEqual(registry.petId(forCwd: real.path), "pet-sym")
+    }
 }
