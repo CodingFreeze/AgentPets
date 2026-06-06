@@ -44,6 +44,10 @@ struct AgentPetsCLI {
         case "hook":
             await runHook(Array(arguments.dropFirst()))
             return 0
+        case "install-hooks":
+            try installHooks(Array(arguments.dropFirst()), install: true)
+        case "uninstall-hooks":
+            try installHooks(Array(arguments.dropFirst()), install: false)
         default:
             throw CLIError.usage(Self.usage)
         }
@@ -222,6 +226,52 @@ struct AgentPetsCLI {
         _ = try? await URLSession.shared.data(for: request)
     }
 
+    private func installHooks(_ args: [String], install: Bool) throws {
+        let useProject = args.contains("--project")
+        let dryRun = args.contains("--dry-run")
+        let homeDir = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let settingsURL = useProject
+            ? URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(".claude/settings.json")
+            : URL(fileURLWithPath: homeDir).appendingPathComponent(".claude/settings.json")
+
+        let command = hookInstallCommand()
+        var settings: [String: Any] = [:]
+        if let data = try? Data(contentsOf: settingsURL),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            settings = object
+        }
+
+        let updated = install
+            ? HookSettingsMerger.install(into: settings, command: command)
+            : HookSettingsMerger.uninstall(from: settings, command: command)
+
+        let output = try JSONSerialization.data(withJSONObject: updated, options: [.prettyPrinted, .sortedKeys])
+
+        if dryRun {
+            FileHandle.standardOutput.write(output)
+            print("\n(dry run — \(settingsURL.path) not modified)")
+            return
+        }
+
+        try FileManager.default.createDirectory(
+            at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: settingsURL.path) {
+            let backup = settingsURL.appendingPathExtension("agentpets.bak")
+            try? FileManager.default.removeItem(at: backup)
+            try? FileManager.default.copyItem(at: settingsURL, to: backup)
+        }
+        try output.write(to: settingsURL, options: .atomic)
+        print("\(install ? "installed" : "uninstalled") AgentPets hooks in \(settingsURL.path)")
+    }
+
+    /// The command Claude Code will run for each hook event. Uses the resolved CLI path so
+    /// it works regardless of the user's PATH.
+    private func hookInstallCommand() -> String {
+        let executable = ProcessInfo.processInfo.arguments.first ?? "agent-pets"
+        let resolved = URL(fileURLWithPath: executable).standardizedFileURL.path
+        return "\(resolved) hook"
+    }
+
     private func parseState(_ raw: String) throws -> AgentPetState {
         guard let state = AgentPetState(rawValue: raw) else {
             throw CLIError.invalidState("invalid state: \(raw)")
@@ -317,6 +367,8 @@ struct AgentPetsCLI {
       agent-pets demo
       agent-pets list
       agent-pets hook                       (reads a Claude Code hook event as JSON on stdin)
+      agent-pets install-hooks [--project] [--dry-run]
+      agent-pets uninstall-hooks [--project] [--dry-run]
     """
 }
 
