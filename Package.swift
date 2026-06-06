@@ -20,12 +20,20 @@ let package = Package(
             dependencies: ["AgentPetsCore"],
             path: "Sources/AgentPets",
             exclude: [
+                "Resources/Pets/LICENSES.md",
                 "Resources/Pets/downloads",
+                "Resources/Sounds/LICENSES.md",
+                "Resources/Sounds/spawn.aiff",
+                "Resources/Sounds/blocked.aiff",
+                "Resources/Sounds/error.aiff",
                 "Resources/Sounds/downloads"
             ],
             resources: [
-                .copy("Resources/Pets"),
-                .copy("Resources/Sounds")
+                .copy("Resources/Pets/agent-cat"),
+                .copy("Resources/Pets/agent-dog"),
+                .copy("Resources/Sounds/sounds.json"),
+                .copy("Resources/Sounds/attention.aiff"),
+                .copy("Resources/Sounds/done.aiff")
             ]
         ),
         .executableTarget(

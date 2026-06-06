@@ -15,19 +15,25 @@ APP_RESOURCES="$APP_CONTENTS/Resources"
 APP_BINARY="$APP_MACOS/$APP_NAME"
 INFO_PLIST="$APP_CONTENTS/Info.plist"
 
+BUILD_DIR="$(swift build --show-bin-path)"
+BUILD_RESOURCE_BUNDLE="$BUILD_DIR/${APP_NAME}_${APP_NAME}.bundle"
+
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+rm -rf "$BUILD_RESOURCE_BUNDLE"
 
 swift build
-BUILD_BINARY="$(swift build --show-bin-path)/$APP_NAME"
-BUILD_DIR="$(swift build --show-bin-path)"
+BUILD_BINARY="$BUILD_DIR/$APP_NAME"
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_MACOS" "$APP_RESOURCES"
 cp "$BUILD_BINARY" "$APP_BINARY"
 chmod +x "$APP_BINARY"
 
-if [[ -d "$BUILD_DIR/${APP_NAME}_${APP_NAME}.bundle" ]]; then
-  cp -R "$BUILD_DIR/${APP_NAME}_${APP_NAME}.bundle" "$APP_RESOURCES/"
+if [[ -d "$BUILD_RESOURCE_BUNDLE" ]]; then
+  cp -R "$BUILD_RESOURCE_BUNDLE" "$APP_RESOURCES/"
+  rm -rf \
+    "$APP_RESOURCES/${APP_NAME}_${APP_NAME}.bundle/Pets/downloads" \
+    "$APP_RESOURCES/${APP_NAME}_${APP_NAME}.bundle/Sounds/downloads"
 fi
 
 cat >"$INFO_PLIST" <<PLIST
@@ -56,7 +62,7 @@ run_app() {
 }
 
 open_app() {
-  "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
+  open -n "$APP_BUNDLE"
 }
 
 wait_for_api() {

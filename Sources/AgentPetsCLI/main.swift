@@ -32,8 +32,7 @@ struct AgentPetsCLI {
         case "run":
             return try await runCommand(Array(arguments.dropFirst()))
         case "lineup":
-            try await post(path: "/v1/layout/lineup", body: LineupRequest(edge: .right, spacing: 12))
-            print("lined up pets")
+            try await lineup(Array(arguments.dropFirst()))
         case "demo":
             try await postEmpty(path: "/v1/demo")
             print("started demo")
@@ -87,6 +86,36 @@ struct AgentPetsCLI {
         print("removed \(rawId)")
     }
 
+    private func lineup(_ args: [String]) async throws {
+        var edge = LineupEdge.right
+        var spacing = 12.0
+        var index = 0
+
+        while index < args.count {
+            switch args[index] {
+            case "--edge":
+                guard args.indices.contains(index + 1),
+                      let parsedEdge = LineupEdge(rawValue: args[index + 1]) else {
+                    throw CLIError.usage("usage: agent-pets lineup [--edge right|left|top|bottom] [--spacing points]")
+                }
+                edge = parsedEdge
+                index += 2
+            case "--spacing":
+                guard args.indices.contains(index + 1),
+                      let parsedSpacing = Double(args[index + 1]) else {
+                    throw CLIError.usage("usage: agent-pets lineup [--edge right|left|top|bottom] [--spacing points]")
+                }
+                spacing = parsedSpacing
+                index += 2
+            default:
+                throw CLIError.usage("usage: agent-pets lineup [--edge right|left|top|bottom] [--spacing points]")
+            }
+        }
+
+        try await post(path: "/v1/layout/lineup", body: LineupRequest(edge: edge, spacing: spacing))
+        print("lined up pets")
+    }
+
     private func runCommand(_ args: [String]) async throws -> Int32 {
         let command: AgentPetsRunCommand
         do {
@@ -108,13 +137,27 @@ struct AgentPetsCLI {
         process.arguments = command.launchArguments
         process.standardOutput = FileHandle.standardOutput
         process.standardError = FileHandle.standardError
-        try process.run()
+        do {
+            try process.run()
+        } catch {
+            let petID = try escapedPathComponent(pet.id)
+            let update = UpdatePetStateRequest(
+                state: .error,
+                message: "Failed to launch process: \(error.localizedDescription)"
+            )
+            _ = try? await post(path: "/v1/pets/\(petID)/state", body: update) as PetSession
+            throw error
+        }
         process.waitUntilExit()
 
         let exitCode = process.terminationStatus
         let update = AgentPetsRunExitMapping.update(forExitCode: exitCode)
         let petID = try escapedPathComponent(pet.id)
-        _ = try? await post(path: "/v1/pets/\(petID)/state", body: update) as PetSession
+        do {
+            _ = try await post(path: "/v1/pets/\(petID)/state", body: update) as PetSession
+        } catch {
+            writeStandardError("warning: failed to update pet state after command exit: \(error)")
+        }
         return exitCode
     }
 
@@ -209,10 +252,14 @@ struct AgentPetsCLI {
       agent-pets set <id> <state> [--message text]
       agent-pets remove <id>
       agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]
-      agent-pets lineup
+      agent-pets lineup [--edge right|left|top|bottom] [--spacing points]
       agent-pets demo
       agent-pets list
     """
+}
+
+private func writeStandardError(_ message: String) {
+    FileHandle.standardError.write(Data("\(message)\n".utf8))
 }
 
 private extension URLError {
@@ -230,6 +277,6 @@ do {
     let exitCode = try await AgentPetsCLI().run(arguments: Array(CommandLine.arguments.dropFirst()))
     exit(exitCode)
 } catch {
-    FileHandle.standardError.write(Data("\(error)\n".utf8))
+    writeStandardError("\(error)")
     exit(1)
 }

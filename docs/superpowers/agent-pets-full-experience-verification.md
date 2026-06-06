@@ -35,9 +35,9 @@ Result: passed.
 ./script/build_and_run.sh --verify
 ```
 
-Result: passed.
+Result after review-fix patch: passed.
 
-Note: verification now launches the freshly staged app binary directly from `dist/AgentPets.app/Contents/MacOS/AgentPets`. LaunchServices `open -n dist/AgentPets.app` proved unreliable in this dev setup because the app process started without the local API listener appearing.
+Note: verification now stages `dist/AgentPets.app`, launches it with LaunchServices (`open -n`), and waits for the local API listener. Detached raw-binary launch can exit when the shell ends in this dev setup.
 
 ### Animation And Appearance Smoke
 
@@ -46,7 +46,7 @@ Note: verification now launches the freshly staged app binary directly from `dis
 .build/debug/agent-pets spawn --id rs --name Research --appearance agent-dog --state researching
 .build/debug/agent-pets spawn --id wait --name Wait --state waiting_for_user
 .build/debug/agent-pets set wait done
-.build/debug/agent-pets lineup --edge right
+.build/debug/agent-pets lineup --edge right --spacing 12
 .build/debug/agent-pets list
 ```
 
@@ -103,6 +103,8 @@ These items require visual confirmation in the running macOS overlay:
 - `agent-dog` uses an extracted local dog frame from the existing CC0 CatnDog archive.
 - New default placement and drag-end snapping keep pets near screen edges without overriding persisted positions.
 - Default sound events are limited to `waiting_for_user` and `done` for a calmer desktop presence.
+- Runtime resource packaging explicitly includes only selected pet/sound assets. Raw download caches must remain ignored and absent from `dist/AgentPets.app`.
+- Review-fix resource audit: `find dist/AgentPets.app/Contents/Resources/AgentPets_AgentPets.bundle -path '*downloads*' -type f | wc -l` returned `0`; bundle size was `220K`.
 
 ## Follow-Ups
 

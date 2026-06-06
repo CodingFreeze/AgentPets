@@ -2,5 +2,6 @@
 dist/
 .DS_Store
 .superpowers/
+.asset-downloads/
 Sources/AgentPets/Resources/Pets/downloads/
 Sources/AgentPets/Resources/Sounds/downloads/

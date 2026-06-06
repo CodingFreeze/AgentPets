@@ -1,0 +1,56 @@
+# Agent Pets Progress Tracker
+
+Updated: 2026-06-05 23:12 PT
+
+## Current Objective
+
+Stabilize Cursor's `feat: complete pet-first experience` changes before more product work.
+
+## Coordination
+
+- Ruflo swarm: `swarm-1780724316433-44233n`
+- Ruflo lanes: `overlay-windowing`, `api-cli`, `assets-audio`
+- Executor: Codex edits files, runs builds/tests, and verifies behavior.
+
+## Status
+
+| Lane | Status | Notes |
+|------|--------|-------|
+| Cursor delta review | Complete | Reviewed `d4c77bd..HEAD` with three read-only review agents plus local verification. |
+| Resource packaging | Complete | Runtime bundle has `0` download files and is `220K` after clean staging. |
+| Verify/background launch | Complete | `--verify` launches via `open -n`, waits for API, and leaves `AgentPets` listening on `127.0.0.1:47771`. |
+| Overlay positioning | Complete | Persisted positions are validated; drag writes are debounced through snap/final persist. |
+| API/CLI polish | Complete | `lineup --edge/--spacing` added; `run` launch/final-update handling tightened. |
+| Docs/handoff | Complete | Tracker and handoff docs exist; verification details are recorded here. |
+
+## Review Findings Being Addressed
+
+1. App bundle included raw `downloads` folders and zips.
+2. `./script/build_and_run.sh --verify` returned success without keeping the app available for CLI smoke.
+3. Persisted/offscreen positions and main-screen-only snap were fragile on multi-monitor setups.
+4. Dragging wrote JSON position data on every window move event.
+5. CLI `lineup` ignored arguments and `run` swallowed final state update failures.
+6. Verification docs had stale claims and whitespace issues.
+
+## Verification Queue
+
+- `swift test` — passed, 87 XCTest tests, 0 failures.
+- `git diff --check` — passed, no whitespace errors.
+- `./script/build_and_run.sh --verify` — passed.
+- CLI smoke against the app launched by `--verify` — passed (`spawn`, `set`, `run`, `lineup`, `list`, `remove`).
+- App bundle resource audit — passed, `download-files=0`, bundle size `220K`.
+- Visual screenshot — captured at `/tmp/agentpets-fix-contact.png`; pet rendered on Display 3.
+
+## CLI Smoke Commands
+
+```bash
+./script/build_and_run.sh --verify
+.build/debug/agent-pets spawn --id smoke-fix --name SmokeFix --state coding --appearance agent-dog
+.build/debug/agent-pets set smoke-fix done --message "fixed"
+.build/debug/agent-pets run --id smoke-run --name SmokeRun -- /bin/sh -c 'exit 3'
+printf 'run-exit=%s\n' "$?"
+.build/debug/agent-pets lineup --edge right --spacing 12
+.build/debug/agent-pets list
+.build/debug/agent-pets remove smoke-fix
+.build/debug/agent-pets remove smoke-run
+```

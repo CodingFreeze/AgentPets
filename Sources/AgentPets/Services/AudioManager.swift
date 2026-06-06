@@ -48,7 +48,7 @@ final class AudioManager {
               let url = Bundle.module.resourceURL(
                 named: file.deletingPathExtension,
                 extension: file.pathExtension,
-                subdirectory: "Sounds"
+                subdirectories: ["Sounds"]
               ),
               let sound = NSSound(contentsOf: url, byReference: false) else {
             return nil
@@ -67,7 +67,7 @@ private struct SoundManifest: Decodable {
         guard let url = Bundle.module.resourceURL(
             named: "sounds",
             extension: "json",
-            subdirectory: "Sounds"
+            subdirectories: ["Sounds"]
         ), let data = try? Data(contentsOf: url) else {
             return nil
         }
@@ -77,9 +77,13 @@ private struct SoundManifest: Decodable {
 }
 
 private extension Bundle {
-    func resourceURL(named name: String, extension pathExtension: String, subdirectory: String) -> URL? {
-        url(forResource: name, withExtension: pathExtension, subdirectory: subdirectory) ??
-            url(forResource: name, withExtension: pathExtension)
+    func resourceURL(named name: String, extension pathExtension: String, subdirectories: [String]) -> URL? {
+        for subdirectory in subdirectories {
+            if let url = url(forResource: name, withExtension: pathExtension, subdirectory: subdirectory) {
+                return url
+            }
+        }
+        return url(forResource: name, withExtension: pathExtension)
     }
 }
 

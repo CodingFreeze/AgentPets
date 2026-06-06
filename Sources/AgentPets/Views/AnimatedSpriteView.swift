@@ -125,7 +125,7 @@ final class PetSpriteCatalog {
         guard let url = Bundle.module.resourceURL(
             named: "manifest",
             extension: "json",
-            subdirectory: "Pets/\(appearanceId)"
+            subdirectories: ["Pets/\(appearanceId)", appearanceId]
         ), let data = try? Data(contentsOf: url),
             let manifest = try? JSONDecoder().decode(PetAnimationManifest.self, from: data) else {
             return nil
@@ -144,7 +144,7 @@ final class PetSpriteCatalog {
         guard let url = Bundle.module.resourceURL(
             named: file.deletingPathExtension,
             extension: file.pathExtension,
-            subdirectory: "Pets/\(appearanceId)"
+            subdirectories: ["Pets/\(appearanceId)", appearanceId]
         ), let image = NSImage(contentsOf: url) else {
             return nil
         }
@@ -155,9 +155,13 @@ final class PetSpriteCatalog {
 }
 
 private extension Bundle {
-    func resourceURL(named name: String, extension pathExtension: String, subdirectory: String) -> URL? {
-        url(forResource: name, withExtension: pathExtension, subdirectory: subdirectory) ??
-            url(forResource: name, withExtension: pathExtension)
+    func resourceURL(named name: String, extension pathExtension: String, subdirectories: [String]) -> URL? {
+        for subdirectory in subdirectories {
+            if let url = url(forResource: name, withExtension: pathExtension, subdirectory: subdirectory) {
+                return url
+            }
+        }
+        return url(forResource: name, withExtension: pathExtension)
     }
 }
 

@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PET_DIR="$ROOT_DIR/Sources/AgentPets/Resources/Pets"
 SOUND_DIR="$ROOT_DIR/Sources/AgentPets/Resources/Sounds"
-DOWNLOAD_DIR="$PET_DIR/downloads"
-SOUND_DOWNLOAD_DIR="$SOUND_DIR/downloads"
+DOWNLOAD_DIR="$ROOT_DIR/.asset-downloads/Pets"
+SOUND_DOWNLOAD_DIR="$ROOT_DIR/.asset-downloads/Sounds"
 
 mkdir -p "$DOWNLOAD_DIR" "$SOUND_DOWNLOAD_DIR" "$PET_DIR/agent-cat"
 

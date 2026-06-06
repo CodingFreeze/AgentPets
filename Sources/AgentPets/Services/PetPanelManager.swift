@@ -75,12 +75,12 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
         }
 
         let origin = panel.frame.origin
-        _ = store.updatePosition(id: id, position: PetPosition(x: origin.x, y: origin.y))
+        _ = store.updatePosition(id: id, position: PetPosition(x: origin.x, y: origin.y), persist: false)
         scheduleSnapToEdge(for: panel, id: id)
     }
 
     private func makePanel(for session: PetSession, initialReaction: PetReaction = .none) -> NSPanel {
-        let origin = session.position.map { NSPoint(x: $0.x, y: $0.y) } ?? defaultOrigin()
+        let origin = validatedOrigin(for: session) ?? defaultOrigin()
         let panel = NSPanel(
             contentRect: NSRect(origin: origin, size: petSize),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -104,6 +104,14 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
         idsByPanel[ObjectIdentifier(panel)] = session.id
         panel.orderFrontRegardless()
         return panel
+    }
+
+    private func validatedOrigin(for session: PetSession) -> NSPoint? {
+        guard let position = session.position else { return nil }
+        let origin = NSPoint(x: position.x, y: position.y)
+        let frame = NSRect(origin: origin, size: petSize)
+        guard isVisibleEnough(frame) else { return nil }
+        return origin
     }
 
     private func defaultOrigin() -> NSPoint {
@@ -136,7 +144,7 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
     }
 
     private func snapPanelToEdge(_ panel: NSPanel, id: String) {
-        guard let screen = NSScreen.main else { return }
+        guard let screen = panel.screen ?? nearestScreen(to: panel.frame) ?? NSScreen.main else { return }
 
         let origin = panel.frame.origin
         let snapped = PetSnap.snapToEdge(
@@ -145,7 +153,10 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
             petSize: PetSize(width: petSize.width, height: petSize.height)
         )
 
-        guard snapped.x != origin.x || snapped.y != origin.y else { return }
+        guard snapped.x != origin.x || snapped.y != origin.y else {
+            _ = store.updatePosition(id: id, position: PetPosition(x: origin.x, y: origin.y), persist: true)
+            return
+        }
 
         panel.setFrameOrigin(NSPoint(x: snapped.x, y: snapped.y))
         _ = store.updatePosition(id: id, position: snapped)
@@ -159,6 +170,31 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
             width: frame.width,
             height: frame.height
         )
+    }
+
+    private func isVisibleEnough(_ frame: NSRect) -> Bool {
+        NSScreen.screens.contains { screen in
+            let intersection = frame.intersection(screen.visibleFrame)
+            guard !intersection.isNull else { return false }
+            return intersection.width >= min(24, frame.width) &&
+                intersection.height >= min(24, frame.height)
+        }
+    }
+
+    private func nearestScreen(to frame: NSRect) -> NSScreen? {
+        let center = NSPoint(x: frame.midX, y: frame.midY)
+        return NSScreen.screens.min { lhs, rhs in
+            distanceSquared(from: center, to: lhs.visibleFrame) <
+                distanceSquared(from: center, to: rhs.visibleFrame)
+        }
+    }
+
+    private func distanceSquared(from point: NSPoint, to rect: NSRect) -> CGFloat {
+        let clampedX = min(max(point.x, rect.minX), rect.maxX)
+        let clampedY = min(max(point.y, rect.minY), rect.maxY)
+        let dx = point.x - clampedX
+        let dy = point.y - clampedY
+        return dx * dx + dy * dy
     }
 }
 

@@ -61,12 +61,14 @@ public final class SessionStore {
     }
 
     @discardableResult
-    public func updatePosition(id: String, position: PetPosition) -> PetSession? {
+    public func updatePosition(id: String, position: PetPosition, persist: Bool = true) -> PetSession? {
         guard var session = sessionsById[id] else { return nil }
         session.position = position
         session.updatedAt = dateProvider()
         sessionsById[id] = session
-        positionStore?.save(position: position, for: id)
+        if persist {
+            positionStore?.save(position: position, for: id)
+        }
         return session
     }
 

@@ -1,8 +1,8 @@
 # Agent Pets Full Experience — Design Spec
 
-**Date:** 2026-06-05  
-**Branch:** `feature/full-experience`  
-**Status:** Approved for Phase 1+ implementation  
+**Date:** 2026-06-05
+**Branch:** `feature/full-experience`
+**Status:** Approved for Phase 1+ implementation
 **Baseline:** MVP overlay verified (26 XCTest cases, `PetStateVisualStyle`, position persistence)
 
 ---
