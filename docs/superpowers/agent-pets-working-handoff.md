@@ -209,6 +209,17 @@ The next milestone is M3 Codex + MCP integration, defined in:
 
 Do not start M3 until M2 is merged to `main`. M3 scope: Codex multi-tool rich hooks, MCP `set_status` endpoint.
 
+## Codex (coarse) usage
+
+Run Codex with a pet (coarse lifecycle: coding → done/error):
+
+    agent-pets run --tool codex --appearance agent-dog -- codex <args...>
+
+Rich Codex states require Codex lifecycle hooks (see M3 Task 5 spike).
+
+Verified 2026-06-06 (M3 Task 2): `--tool codex` exit 0 → `done`, exit 2 → `error`
+with wrapper exit status `2` preserved; the spawned pet carries `tool=codex`.
+
 ## Resume Checklist
 
 1. Read this file and `docs/superpowers/agent-pets-progress-tracker.md`.
