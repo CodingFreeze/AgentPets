@@ -1,6 +1,6 @@
 # Agent Pets Working Handoff
 
-Updated: 2026-06-06 06:23 UTC
+Updated: 2026-06-06 (M3)
 
 ## Workspace
 
@@ -198,7 +198,7 @@ printf '{"hook_event_name":"Stop","session_id":"%s"}' "$S" | .build/debug/agent-
 .build/debug/agent-pets list   # done
 
 printf '{"hook_event_name":"SessionEnd","session_id":"%s"}' "$S" | .build/debug/agent-pets hook
-.build/debug/agent-pets list   # (empty — session gone)
+.build/debug/agent-pets list   # M3: state `done` (endedAt set), auto-removed after doneLingerSeconds (~60s); was immediate-remove in M2
 
 pkill -x AgentPets || true
 ```
@@ -221,6 +221,67 @@ Rich Codex states require Codex lifecycle hooks (see M3 Task 5 spike).
 
 Verified 2026-06-06 (M3 Task 2): `--tool codex` exit 0 → `done`, exit 2 → `error`
 with wrapper exit status `2` preserved; the spawned pet carries `tool=codex`.
+
+## M3 Codex + MCP (complete — branch: feature/m3-codex-mcp)
+
+178 tests, 0 failures. See `agent-pets-full-experience-verification.md` → "M3 Codex + MCP
+Verification" for the combined live smoke.
+
+### MCP `set_status` server
+
+`agent-pets-mcp` is a stdio MCP server exposing two tools:
+- `set_status(state, message?)` — `state` ∈ the `AgentPetState` raw values (`idle`, `coding`,
+  `researching`, `waiting_for_user`, `done`, `blocked`, `error`, `long_running`).
+- `set_pet(appearance)` — `agent-cat` / `agent-dog` (unknown → default).
+
+Register it in your Claude Code MCP config (e.g. `~/.claude.json` or project `.mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "agent-pets": {
+      "command": "/ABSOLUTE/PATH/.build/debug/agent-pets-mcp"
+    }
+  }
+}
+```
+
+**How it finds the pet** (resolution chain, first hit wins):
+1. `AGENTPETS_PET_ID` env (set it in the MCP server `env` block to pin a specific pet).
+2. Registry lookup by cwd: `AGENTPETS_PET_CWD` env ?? the server's current directory →
+   the pet the hook driver registered on `SessionStart`.
+
+**cwd-registry caveat:** the zero-config path (2) only resolves when AgentPets hooks are
+installed (so `SessionStart` wrote the cwd→petId entry) AND the MCP server's working
+directory matches the project root the hook saw. If a client launches the MCP server with a
+different cwd, set `AGENTPETS_PET_ID` (or `AGENTPETS_PET_CWD`) explicitly. The server never
+crashes the client: an unresolved pet / bad args / unreachable app all return an
+`isError: true` tool result.
+
+### Codex rich states
+
+Codex 0.125 ships a Claude-compatible hooks system (same JSON schema + payload fields). The
+existing `agent-pets hook` driver already parses Codex events; `AgentStateMapper` maps
+Codex's `PermissionRequest` → `waiting_for_user`. There is no `--codex` installer yet
+(deferred — see `specs/2026-06-06-codex-hooks-spike.md`); add the hook manually to your
+Codex hooks config (`~/.codex/hooks.json`, same shape as Claude's `settings.json`) and set
+`AGENTPETS_TOOL=codex`. Zero-config Codex pets still work via the wrapper:
+`agent-pets run --tool codex -- codex …`.
+
+### SessionEnd done-linger (behavior change vs M2)
+
+`SessionEnd` no longer immediately removes the pet. It now marks the pet `done` (with an
+`endedAt` timestamp) and the app-side `DoneLingerMonitor` removes it after
+`doneLingerSeconds` (global config; default 60, `0` = never auto-remove / manual only).
+`longRunningThresholdSeconds` (default 45) is likewise read from the global config. So the
+old M2 hook smoke line "SessionEnd → list empty" is now "SessionEnd → state `done`, removed
+~60s later".
+
+### Pet hover/grab cursor
+
+Hovering a pet shows `NSCursor.openHand`; pressing/dragging shows `NSCursor.closedHand`;
+leaving restores the arrow. Implemented on `DraggableHostingView` in `PetPanelManager`
+(additive — no rendering/layout change). Cursor behavior is a human-visual check.
 
 ## Resume Checklist
 

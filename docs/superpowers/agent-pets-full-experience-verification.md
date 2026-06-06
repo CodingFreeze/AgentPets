@@ -292,3 +292,80 @@ backup exists
 ```
 
 All 7 event keys installed; idempotent re-install keeps each event at exactly 1 entry; after uninstall the `hooks` key is removed; `.agentpets.bak` backup is created on the second install. TMPHOME cleaned up.
+
+---
+
+# M3 Codex + MCP Verification
+
+Date: 2026-06-06
+Branch: `feature/m3-codex-mcp`
+Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m3-codex-mcp.md`
+
+## Scope
+
+Codex multi-tool (wrapper coarse + rich-hook mapper support), cwd→petId session
+registry, MCP `set_status`/`set_pet` stdio server, plus the four deferred M2-review
+items (resolver precedence, uninstall-by-marker, config-driven thresholds + SessionEnd
+done-linger, CLI/server polish) and a pet hover/grab cursor feature.
+
+## Automated Results
+
+### Tests
+```
+swift test  ->  Executed 178 tests, with 0 failures (0 unexpected)
+```
+(Baseline at M3 start was 138. +40 new tests across SessionRegistry, Codex defaults,
+PermissionRequest mapping, MCP planner/resolver, appearance route, precedence reorder,
+hook marker matching, done-linger evaluator, and markEnded.)
+
+### Runtime assets
+```
+./scripts/verify_runtime_assets.sh  ->  runtime assets verified
+```
+
+### Whitespace
+```
+git diff --check  ->  clean
+```
+
+### Build + launch
+```
+./script/build_and_run.sh --verify  ->  API UP on 127.0.0.1:47771
+```
+
+## Combined Live Smoke (actual output)
+
+1. **Codex coarse path** — `agent-pets run --tool codex`: exit 0 → `done`, exit 2 →
+   `error` (wrapper preserved child status `2`); both pets carry `tool=codex`.
+2. **Session registry** — `SessionStart` hook wrote the cwd→petId entry (`registry has
+   sreg: True`).
+3. **MCP `set_status`** — `agent-pets-mcp` stdio: `initialize` returned
+   `protocolVersion 2024-11-05`; `tools/call set_status` resolved the pet from the cwd
+   registry and flipped `sreg` to `researching` ("Set sreg status to researching.").
+4. **Done-linger** — `SessionEnd` hook → `sreg` became `done` with `endedAt` set (NOT
+   immediately removed); registry entry cleared. App-side `DoneLingerMonitor` auto-removes
+   after `doneLingerSeconds` (default 60; `0` = manual-only).
+5. **204 response** — `DELETE /v1/pets/{id}` returns `204 No Content` with
+   `Content-Length: 0` and NO `Content-Type` header; `200` responses still send
+   `Content-Type: application/json`.
+6. **Rendering invariant** — pets in coding/waiting/done/error (cat + dog) render
+   full-bodied with no clipping after the cursor-feature change (screenshot
+   `/tmp/m3-render-check.png`).
+
+## Spikes (decisions)
+
+- **Codex lifecycle hooks** (`specs/2026-06-06-codex-hooks-spike.md`): Codex 0.125 ships a
+  Claude-compatible hooks system (same JSON schema + payload fields). IMPLEMENTED the
+  `PermissionRequest`→`waiting_for_user` mapping so the existing hook driver drives rich
+  Codex states; an automated `--codex` installer was DEFERRED (needs one live `codex exec`
+  confirmation of the hooks-file path; wouldn't spend Codex API quota unattended). A
+  verified manual `hooks.json` snippet is documented.
+- **MCP session→pet mapping** (`specs/2026-06-05-...design.md` → "MCP Mapping Findings"):
+  resolution chain `AGENTPETS_PET_ID` env > registry lookup by cwd (`AGENTPETS_PET_CWD`
+  env ?? currentDirectoryPath). The design's original "hook exports env to MCP" idea can't
+  cross process boundaries; the on-disk registry is the channel.
+
+## Human-visual checks (cannot be asserted headlessly)
+
+- Pet hover → `NSCursor.openHand`; press/drag → `NSCursor.closedHand`; exit → arrow.
+- Sprite frame cycling and the quiet `error.aiff` transition sound.

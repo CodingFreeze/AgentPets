@@ -1,6 +1,6 @@
 # Agent Pets Progress Tracker
 
-Updated: 2026-06-06 06:23 UTC
+Updated: 2026-06-06 (M3)
 
 ## Current Objective
 
@@ -26,7 +26,7 @@ Plan the next animation/audio polish milestone and the later complete pet experi
 | Complete pet experience planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`; execute only after animation/audio polish is verified. |
 | Animation/audio polish | Complete | Tests pass (87/0), assets verified, bundle clean at 1.1M; sprite strips (6 clips × 2 appearances), manifests wired, error.aiff at volume 0.16 confirmed in bundle; manual visual/sound confirmation remains a human check. |
 | M2 Claude hooks + config | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m2-claude-hooks-config.md`; hook driver, installer, layered config, state mapper, long_running timer. 138 tests, 0 failures; full hook lifecycle smoke verified; installer round-trip verified. |
-| M3 Codex + MCP | In progress | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m3-codex-mcp.md`; Codex wrapper coarse, session registry, Codex-hook spike, MCP set_status. |
+| M3 Codex + MCP | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m3-codex-mcp.md`. 178 tests, 0 failures; combined live smoke green (Codex coarse, registry, MCP set_status, done-linger, 204 headers). Codex rich hooks: mapper supports `PermissionRequest` (Codex 0.125 hooks confirmed); automated `--codex` installer DEFERRED (spike doc). MCP ships `set_status` + `set_pet`. Also folded in 4 deferred M2-review items + a pet hover/grab cursor feature. |
 
 ## Review Findings Being Addressed
 
