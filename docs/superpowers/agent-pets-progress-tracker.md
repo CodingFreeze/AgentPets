@@ -1,14 +1,14 @@
 # Agent Pets Progress Tracker
 
-Updated: 2026-06-05 23:12 PT
+Updated: 2026-06-06 06:23 UTC
 
 ## Current Objective
 
-Stabilize Cursor's `feat: complete pet-first experience` changes before more product work.
+Plan the next animation/audio polish milestone and the later complete pet experience handoff.
 
 ## Coordination
 
-- Ruflo swarm: `swarm-1780724316433-44233n`
+- Ruflo swarm: `swarm-1780727005179-eg1rqq`
 - Ruflo lanes: `overlay-windowing`, `api-cli`, `assets-audio`
 - Executor: Codex edits files, runs builds/tests, and verifies behavior.
 
@@ -22,6 +22,8 @@ Stabilize Cursor's `feat: complete pet-first experience` changes before more pro
 | Overlay positioning | Complete | Persisted positions are validated; drag writes are debounced through snap/final persist. |
 | API/CLI polish | Complete | `lineup --edge/--spacing` added; `run` launch/final-update handling tightened. |
 | Docs/handoff | Complete | Tracker and handoff docs exist; verification details are recorded here. |
+| Animation/audio polish planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`; scope is sprite strips, manifests, quiet error sound, and verification. |
+| Complete pet experience planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`; execute only after animation/audio polish is verified. |
 
 ## Review Findings Being Addressed
 

@@ -1,6 +1,6 @@
 # Agent Pets Working Handoff
 
-Updated: 2026-06-05 23:12 PT
+Updated: 2026-06-06 06:23 UTC
 
 ## Workspace
 
@@ -13,6 +13,15 @@ Updated: 2026-06-05 23:12 PT
 ## Goal
 
 Keep the native SwiftPM/AppKit/SwiftUI Agent Pets app runnable and scoped to the MVP/full-experience milestone while fixing the approved review findings from Cursor's changes.
+
+## Next Approved Planning Scope
+
+- Near-term implementation plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`
+- Broader roadmap plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`
+- Execute the near-term animation/audio polish plan first.
+- Do not start the complete pet experience plan until the polish milestone is verified.
+- Approved sound scope: keep `attention` and `done`, then add one quiet `error` transition sound.
+- Current Ruflo ledger swarm: `swarm-1780727005179-eg1rqq`
 
 ## Current Fix Set
 
