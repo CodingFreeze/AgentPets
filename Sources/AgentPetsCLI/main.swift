@@ -222,12 +222,16 @@ struct AgentPetsCLI {
         case .setState(let state):
             guard let id = try? escapedPathComponent(sessionId) else { return }
             _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
+        case .end:
+            // SessionEnd: mark the pet `done` + ended; the app auto-removes it after the
+            // configured linger window. We unregister from the cache immediately — a stale
+            // entry is a harmless lookup miss, so this is fine even if the POST didn't land.
+            guard let id = try? escapedPathComponent(sessionId) else { return }
+            try? await postEmptyQuietly(path: "/v1/pets/\(id)/end")
+            if let cwd = event.cwd { registry.unregister(cwd: cwd) }
         case .remove:
             guard let id = try? escapedPathComponent(sessionId) else { return }
             try? await deleteQuietly(path: "/v1/pets/\(id)")
-            // Registry is a best-effort cache: a stale entry is a harmless lookup miss,
-            // so we unregister regardless of whether the DELETE reached the app.
-            if let cwd = event.cwd { registry.unregister(cwd: cwd) }
         case .ignore:
             break
         }
@@ -254,6 +258,13 @@ struct AgentPetsCLI {
     private func deleteQuietly(path: String) async throws {
         var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
         request.httpMethod = "DELETE"
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    /// POST with no body and a short timeout that swallows connection failures.
+    private func postEmptyQuietly(path: String) async throws {
+        var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
+        request.httpMethod = "POST"
         _ = try? await URLSession.shared.data(for: request)
     }
 

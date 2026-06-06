@@ -5,6 +5,7 @@ public enum HookOutcome: Equatable, Sendable {
     case spawn(AgentPetState)
     case setState(AgentPetState)
     case remove
+    case end
     case ignore
 }
 

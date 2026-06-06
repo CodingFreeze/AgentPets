@@ -124,6 +124,16 @@ final class LocalStatusServer {
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
 
+            case ("POST", let path) where path.hasPrefix("/v1/pets/") && path.hasSuffix("/end"):
+                guard let id = petId(from: path, suffix: "/end") else {
+                    return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
+                }
+                guard let pet = store.markEnded(id: id) else {
+                    return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
+                }
+                notifyStoreChanged()
+                return HTTPResponse(status: 200, body: pet).data
+
             case ("DELETE", let path) where path.hasPrefix("/v1/pets/"):
                 guard let id = petId(from: path) else {
                     return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data

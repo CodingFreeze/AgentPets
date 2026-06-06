@@ -23,6 +23,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         case position
         case appearanceId
         case tool
+        case endedAt
     }
 
     public var id: String
@@ -36,6 +37,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
     public var position: PetPosition?
     public var appearanceId: String
     public var tool: String
+    public var endedAt: Date?
 
     public init(
         id: String,
@@ -48,7 +50,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         colorIndex: Int = 0,
         position: PetPosition? = nil,
         appearanceId: String = PetAppearance.defaultId,
-        tool: String = AgentTool.claudeCode.rawValue
+        tool: String = AgentTool.claudeCode.rawValue,
+        endedAt: Date? = nil
     ) {
         self.id = id
         self.name = name
@@ -61,6 +64,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         self.position = position
         self.appearanceId = appearanceId
         self.tool = tool
+        self.endedAt = endedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -76,6 +80,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         position = try container.decodeIfPresent(PetPosition.self, forKey: .position)
         appearanceId = try container.decodeIfPresent(String.self, forKey: .appearanceId) ?? PetAppearance.defaultId
         tool = try container.decodeIfPresent(String.self, forKey: .tool) ?? AgentTool.claudeCode.rawValue
+        endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -91,6 +96,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         try container.encodeIfPresent(position, forKey: .position)
         try container.encode(appearanceId, forKey: .appearanceId)
         try container.encode(tool, forKey: .tool)
+        try container.encodeIfPresent(endedAt, forKey: .endedAt)
     }
 
     public static func == (lhs: PetSession, rhs: PetSession) -> Bool {
@@ -104,12 +110,21 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
             lhs.colorIndex == rhs.colorIndex &&
             lhs.position == rhs.position &&
             lhs.appearanceId == rhs.appearanceId &&
-            lhs.tool == rhs.tool
+            lhs.tool == rhs.tool &&
+            Date.isNearlyEqual(lhs.endedAt, rhs.endedAt)
     }
 }
 
 private extension Date {
     func isNearlyEqual(to other: Date) -> Bool {
         abs(timeIntervalSince(other)) < 0.001
+    }
+
+    static func isNearlyEqual(_ lhs: Date?, _ rhs: Date?) -> Bool {
+        switch (lhs, rhs) {
+        case (nil, nil): return true
+        case let (l?, r?): return l.isNearlyEqual(to: r)
+        default: return false
+        }
     }
 }

@@ -30,7 +30,7 @@ public enum AgentStateMapper {
         case "Stop":
             return .setState(.done)
         case "SessionEnd":
-            return .remove
+            return .end
         default:
             return .ignore
         }

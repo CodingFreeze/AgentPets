@@ -56,8 +56,12 @@ final class AgentStateMapperTests: XCTestCase {
         XCTAssertEqual(AgentStateMapper.outcome(for: event("Stop"), depth: .rich), .setState(.done))
     }
 
-    func testSessionEndRemoves() {
-        XCTAssertEqual(AgentStateMapper.outcome(for: event("SessionEnd"), depth: .rich), .remove)
+    func testSessionEndEnds() {
+        XCTAssertEqual(AgentStateMapper.outcome(for: event("SessionEnd"), depth: .rich), .end)
+    }
+
+    func testSessionEndEndsCoarse() {
+        XCTAssertEqual(AgentStateMapper.outcome(for: event("SessionEnd"), depth: .coarse), .end)
     }
 
     func testUnknownEventIgnored() {

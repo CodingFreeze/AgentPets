@@ -84,6 +84,17 @@ public final class SessionStore {
     }
 
     @discardableResult
+    public func markEnded(id: String) -> PetSession? {
+        guard var session = sessionsById[id] else { return nil }
+        let now = dateProvider()
+        session.state = .done
+        session.endedAt = now
+        session.updatedAt = now
+        sessionsById[id] = session
+        return session
+    }
+
+    @discardableResult
     public func remove(id: String) -> Bool {
         sessionsById.removeValue(forKey: id) != nil
     }
