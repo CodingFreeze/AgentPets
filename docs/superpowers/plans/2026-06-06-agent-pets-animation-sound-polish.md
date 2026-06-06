@@ -10,6 +10,22 @@
 
 ---
 
+## Spec Linkage
+
+This is **M1** of the milestone sequence in `docs/superpowers/specs/2026-06-05-agent-pets-cc-integration-design.md`. M1 (animation/sound polish) is the verified prerequisite gate for M2 (Claude Code hooks + config) and M3 (Codex + MCP). M1 scope is unchanged by that spec — execute and verify this plan first, then proceed to the M2/M3 plan.
+
+## Verified Preconditions (checked 2026-06-05)
+
+These were confirmed against the current code/assets before locking this plan. If any is false at execution time, stop and reconcile:
+
+- **Rendering already animates horizontal strips — no view changes needed.** `Sources/AgentPets/Views/AnimatedSpriteView.swift` (`SpriteFrameView`) offsets a strip by `frameWidth × frameIndex` and clips to one frame; `Sources/AgentPetsCore/Animation/PetAnimationClock.swift` cycles frames by `fps`/`loop`. This plan only supplies real multi-frame strips + manifest frame counts; it must NOT modify the rendering layer.
+- **Manifest `scale` is not used by the render path** (only `frameWidth`/`frameHeight` + `PetPanelMetrics`), so changing `64 → 128` and `scale 3 → 1` is render-safe.
+- **CC0 CatnDog source frames present** under `Sources/AgentPets/Resources/Pets/downloads/CatnDog/png/{cat,dog}/` with exact counts: `Idle 10, Run 8, Walk 10, Jump 8, Slide 10, Hurt 10` — matching the builder jobs below. If missing, extract `Sources/AgentPets/Resources/Pets/downloads/CatnDog.zip` first; never commit the download cache.
+- **`error.aiff` present** at `Sources/AgentPets/Resources/Sounds/error.aiff` (~12KB) and currently in `Package.swift` `exclude`; Task 4 moves it to `resources`.
+- **Current `sounds.json`** = `volume 0.25`, events `attention` + `done`; Task 4 sets `0.16` + adds `error`.
+
+---
+
 ## Scope Guard
 
 This plan is the next polish milestone only:
