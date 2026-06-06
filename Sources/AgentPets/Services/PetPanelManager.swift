@@ -199,7 +199,83 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
 }
 
 private final class DraggableHostingView<Content: View>: NSHostingView<Content> {
+    // Tracks whether each cursor is currently pushed onto the shared NSCursor
+    // stack so enter/exit and down/up stay balanced (an unbalanced stack leaves
+    // a stuck cursor). `openHandPushed` covers hover; `closedHandPushed` covers
+    // the press/drag grab.
+    private var openHandPushed = false
+    private var closedHandPushed = false
+
     override var mouseDownCanMoveWindow: Bool {
         true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas {
+            removeTrackingArea(area)
+        }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        pushOpenHand()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        popClosedHand()
+        popOpenHand()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        pushClosedHand()
+        super.mouseDown(with: event)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        super.mouseUp(with: event)
+        popClosedHand()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // If the view is removed (e.g. the pet panel is closed mid-hover/drag),
+        // unwind any cursors we pushed so the arrow is restored cleanly.
+        if window == nil {
+            popClosedHand()
+            popOpenHand()
+        }
+    }
+
+    private func pushOpenHand() {
+        guard !openHandPushed else { return }
+        NSCursor.openHand.push()
+        openHandPushed = true
+    }
+
+    private func popOpenHand() {
+        guard openHandPushed else { return }
+        NSCursor.pop()
+        openHandPushed = false
+    }
+
+    private func pushClosedHand() {
+        guard !closedHandPushed else { return }
+        NSCursor.closedHand.push()
+        closedHandPushed = true
+    }
+
+    private func popClosedHand() {
+        guard closedHandPushed else { return }
+        NSCursor.pop()
+        closedHandPushed = false
     }
 }
