@@ -158,7 +158,9 @@ Example project `.agentpets.json`:
 }
 ```
 
-Precedence (high to low): explicit env override > project `.agentpets.json` > global `config.json` > tool built-in default > built-in fallback (`agent-cat`, `rich`, sound `true`).
+Precedence (high to low): explicit env override > project `.agentpets.json` > per-tool default (`toolDefaults[tool]` in global config) > global `config.json` catch-all default > tool built-in default > built-in fallback (`agent-cat`, `rich`, sound `true`).
+
+Note (M3): the per-tool default outranks the global catch-all default, so e.g. a `codex` `toolDefault` of `agent-dog` wins even when a global `defaultAppearance` is set. (This intentionally differs from the original design spec's documented order; the multi-tool use case "codex always gets a dog" requires it.)
 
 ### Environment Variable Overrides
 
