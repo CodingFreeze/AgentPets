@@ -97,7 +97,10 @@ func post(path: String, body: Data) throws {
         semaphore.signal()
     }
     task.resume()
-    if semaphore.wait(timeout: .now() + 1.6) == .timedOut {
+    // The URLSession 1.5 s timeout is the real bound; the 5 s semaphore wait + task.cancel()
+    // is a backstop that guarantees the completion handler fires and the semaphore is signaled,
+    // so this can never hang.
+    if semaphore.wait(timeout: .now() + 5.0) == .timedOut {
         task.cancel()
         throw APIPostError.unreachable
     }
@@ -129,8 +132,15 @@ func handleToolsCall(params: [String: Any]) -> [String: Any] {
     }
     var args: [String: String] = [:]
     if let raw = params["arguments"] as? [String: Any] {
-        for (key, value) in raw where value is String {
-            args[key] = value as? String
+        for (key, value) in raw {
+            if let s = value as? String {
+                args[key] = s
+            } else if let n = value as? NSNumber {
+                // Stringify JSON numbers/bools so a numeric state produces a clear
+                // badArguments("state=3") error rather than appearing as a missing key.
+                args[key] = n.stringValue
+            }
+            // NSNull, arrays, and dicts are non-scalar; drop them silently.
         }
     }
     do {
@@ -186,6 +196,7 @@ func handle(_ message: [String: Any]) {
 }
 
 // MARK: Run loop
+// Requests are processed strictly serially (one blocking POST at a time) — acceptable for a localhost set-status server.
 
 while let line = readLine(strippingNewline: true) {
     let trimmed = line.trimmingCharacters(in: .whitespaces)
