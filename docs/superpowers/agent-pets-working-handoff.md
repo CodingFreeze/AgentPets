@@ -16,6 +16,7 @@ Keep the native SwiftPM/AppKit/SwiftUI Agent Pets app runnable and scoped to the
 
 ## Next Approved Planning Scope
 
+- Next approved scope: implement `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md` first. Do not start the comprehensive complete-experience plan until this polish milestone is verified.
 - Near-term implementation plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`
 - Broader roadmap plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`
 - Execute the near-term animation/audio polish plan first.
