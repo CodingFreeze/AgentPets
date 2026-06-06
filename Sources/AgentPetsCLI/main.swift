@@ -41,6 +41,9 @@ struct AgentPetsCLI {
             for pet in response.pets {
                 print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
             }
+        case "hook":
+            await runHook(Array(arguments.dropFirst()))
+            return 0
         default:
             throw CLIError.usage(Self.usage)
         }
@@ -161,6 +164,64 @@ struct AgentPetsCLI {
         return exitCode
     }
 
+    /// Drives a pet from a Claude Code hook event on stdin. Never throws or exits non-zero:
+    /// a pet failure must never break the host session.
+    private func runHook(_ args: [String]) async {
+        let data = FileHandle.standardInput.readDataToEndOfFile()
+        guard let event = HookEvent(json: data), let sessionId = event.sessionId else {
+            return
+        }
+
+        let loader = PetConfigLoader.applicationSupportLoader()
+        let global = loader.loadGlobal()
+        let project = event.cwd.flatMap { loader.loadProject(startingAt: $0) }
+        let tool = AgentTool.resolved(from: ProcessInfo.processInfo.environment["AGENTPETS_TOOL"])
+        let overrides = environmentOverrides()
+        let config = PetConfigResolver.resolve(tool: tool, overrides: overrides, project: project, global: global)
+
+        switch AgentStateMapper.outcome(for: event, depth: config.stateDepth) {
+        case .spawn(let state):
+            let name = event.cwd.map { ($0 as NSString).lastPathComponent } ?? "Agent"
+            let request = SpawnPetRequest(
+                id: sessionId, name: name, projectPath: event.cwd,
+                state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
+            )
+            _ = try? await postQuietly(path: "/v1/pets", body: request)
+        case .setState(let state):
+            guard let id = try? escapedPathComponent(sessionId) else { return }
+            _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
+        case .remove:
+            guard let id = try? escapedPathComponent(sessionId) else { return }
+            try? await deleteQuietly(path: "/v1/pets/\(id)")
+        case .ignore:
+            break
+        }
+    }
+
+    private func environmentOverrides() -> PetConfigOverrides? {
+        let env = ProcessInfo.processInfo.environment
+        let appearance = env["AGENTPETS_APPEARANCE"]
+        let depth = env["AGENTPETS_STATE_DEPTH"].flatMap(StateDepth.init(rawValue:))
+        let sound = env["AGENTPETS_SOUND"].map { $0 == "1" || $0.lowercased() == "true" }
+        if appearance == nil && depth == nil && sound == nil { return nil }
+        return PetConfigOverrides(appearance: appearance, stateDepth: depth, sound: sound)
+    }
+
+    /// POST with a short timeout that swallows connection failures (app not running).
+    private func postQuietly<T: Encodable>(path: String, body: T) async throws {
+        var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONCoding.encoder.encode(body)
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    private func deleteQuietly(path: String) async throws {
+        var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
+        request.httpMethod = "DELETE"
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
     private func parseState(_ raw: String) throws -> AgentPetState {
         guard let state = AgentPetState(rawValue: raw) else {
             throw CLIError.invalidState("invalid state: \(raw)")
@@ -255,6 +316,7 @@ struct AgentPetsCLI {
       agent-pets lineup [--edge right|left|top|bottom] [--spacing points]
       agent-pets demo
       agent-pets list
+      agent-pets hook                       (reads a Claude Code hook event as JSON on stdin)
     """
 }
 
