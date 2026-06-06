@@ -25,7 +25,6 @@ let package = Package(
                 "Resources/Sounds/LICENSES.md",
                 "Resources/Sounds/spawn.aiff",
                 "Resources/Sounds/blocked.aiff",
-                "Resources/Sounds/error.aiff",
                 "Resources/Sounds/downloads"
             ],
             resources: [
@@ -33,7 +32,8 @@ let package = Package(
                 .copy("Resources/Pets/agent-dog"),
                 .copy("Resources/Sounds/sounds.json"),
                 .copy("Resources/Sounds/attention.aiff"),
-                .copy("Resources/Sounds/done.aiff")
+                .copy("Resources/Sounds/done.aiff"),
+                .copy("Resources/Sounds/error.aiff")
             ]
         ),
         .executableTarget(

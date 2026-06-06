@@ -33,16 +33,11 @@ final class AgentPetStateTests: XCTestCase {
     func testSoundEventsLimitedToPeacefulDefaults() {
         XCTAssertEqual(AgentPetState.waitingForUser.soundEvent, .attention)
         XCTAssertEqual(AgentPetState.done.soundEvent, .done)
-
-        for state in [
-            AgentPetState.idle,
-            .coding,
-            .researching,
-            .longRunning,
-            .blocked,
-            .error
-        ] {
-            XCTAssertNil(state.soundEvent)
-        }
+        XCTAssertEqual(AgentPetState.error.soundEvent, .error)
+        XCTAssertNil(AgentPetState.blocked.soundEvent)
+        XCTAssertNil(AgentPetState.coding.soundEvent)
+        XCTAssertNil(AgentPetState.researching.soundEvent)
+        XCTAssertNil(AgentPetState.idle.soundEvent)
+        XCTAssertNil(AgentPetState.longRunning.soundEvent)
     }
 }

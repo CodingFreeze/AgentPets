@@ -1,7 +1,8 @@
 {
-  "volume": 0.25,
+  "volume": 0.16,
   "events": {
     "attention": "attention.aiff",
-    "done": "done.aiff"
+    "done": "done.aiff",
+    "error": "error.aiff"
   }
 }
