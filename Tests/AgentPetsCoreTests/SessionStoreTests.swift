@@ -80,4 +80,31 @@ final class SessionStoreTests: XCTestCase {
 
         XCTAssertNil(result)
     }
+
+    func testMarkEndedSetsDoneAndEndedAt() {
+        let store = SessionStore(dateProvider: { Date(timeIntervalSince1970: 500) })
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+
+        let ended = store.markEnded(id: "pet-e")
+
+        XCTAssertEqual(ended?.state, .done)
+        XCTAssertEqual(ended?.endedAt, Date(timeIntervalSince1970: 500))
+        XCTAssertEqual(store.session(id: "pet-e")?.endedAt, Date(timeIntervalSince1970: 500))
+    }
+
+    func testMarkEndedReturnsNilForUnknownId() {
+        let store = SessionStore()
+        XCTAssertNil(store.markEnded(id: "nope"))
+    }
+
+    func testRespawnClearsEndedAt() {
+        let store = SessionStore(dateProvider: { Date(timeIntervalSince1970: 500) })
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+        _ = store.markEnded(id: "pet-e")
+
+        // A re-attach/re-spawn of the same id must clear the ended marker.
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+
+        XCTAssertNil(store.session(id: "pet-e")?.endedAt)
+    }
 }
