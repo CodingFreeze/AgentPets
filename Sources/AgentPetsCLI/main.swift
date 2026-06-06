@@ -216,12 +216,18 @@ struct AgentPetsCLI {
                 state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
             )
             _ = try? await postQuietly(path: "/v1/pets", body: request)
+            if let cwd = event.cwd {
+                SessionRegistry.applicationSupportRegistry().register(petId: sessionId, cwd: cwd)
+            }
         case .setState(let state):
             guard let id = try? escapedPathComponent(sessionId) else { return }
             _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
         case .remove:
             guard let id = try? escapedPathComponent(sessionId) else { return }
             try? await deleteQuietly(path: "/v1/pets/\(id)")
+            if let cwd = event.cwd {
+                SessionRegistry.applicationSupportRegistry().unregister(cwd: cwd)
+            }
         case .ignore:
             break
         }
