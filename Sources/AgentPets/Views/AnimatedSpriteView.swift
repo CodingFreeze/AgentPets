@@ -90,22 +90,20 @@ private struct SpriteFrameView: View {
     let frameIndex: Int
 
     var body: some View {
-        let frameWidth = CGFloat(clip.frameWidth)
-        let frameHeight = CGFloat(clip.frameHeight)
-        let stripWidth = frameWidth * CGFloat(max(clip.frames, 1))
+        // Scale the whole horizontal strip so each square cell is exactly `side`
+        // points wide, then window onto the active cell from the LEADING edge.
+        // A centered window (the previous bug) sampled the middle of the strip and
+        // sliced across cell boundaries, clipping the sprite to a thin sliver.
+        let side = CGFloat(PetPanelMetrics.spriteWidth)
+        let frames = CGFloat(max(clip.frames, 1))
 
         Image(nsImage: image)
             .interpolation(.none)
             .resizable()
-            .frame(width: stripWidth, height: frameHeight, alignment: .leading)
-            .offset(x: -frameWidth * CGFloat(frameIndex))
-            .frame(width: frameWidth, height: frameHeight)
+            .frame(width: side * frames, height: side, alignment: .leading)
+            .offset(x: -side * CGFloat(frameIndex))
+            .frame(width: side, height: side, alignment: .leading)
             .clipped()
-            .scaledToFit()
-            .frame(
-                width: PetPanelMetrics.spriteWidth,
-                height: PetPanelMetrics.spriteHeight
-            )
     }
 }
 
