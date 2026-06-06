@@ -29,12 +29,41 @@ public enum HookSettingsMerger {
                 continue
             }
             var entries = hooks[event] as? [[String: Any]] ?? []
-            // Use marker-based detection so installing from a different path doesn't add
-            // a second agent-pets hook. If an old-path agent-pets hook is already present
-            // we leave it untouched (idempotent across path changes); the next uninstall
-            // cycle will cleanly remove it by marker. This is the simplest safe choice —
-            // we never mutate what the user may have edited.
-            if !containsAgentPetsHook(entries) {
+            // Corrective install: use marker-based detection to find any existing
+            // agent-pets hook entry regardless of its stored path.
+            //   - No agent-pets hook present → append a new entry (first install).
+            //   - Agent-pets hook present with a DIFFERENT command → update its command
+            //     in-place (binary moved, e.g. after `brew upgrade`). NEVER touch any
+            //     user-owned hook command that does not pass isAgentPetsHookCommand.
+            //   - Agent-pets hook present with the SAME command → leave as-is (idempotent).
+            if let idx = entries.firstIndex(where: { entry in
+                (entry["hooks"] as? [[String: Any]])?.contains {
+                    ($0["command"] as? String).map(isAgentPetsHookCommand) ?? false
+                } ?? false
+            }) {
+                // Entry exists — check whether the stored command already matches.
+                let storedCmds = (entries[idx]["hooks"] as? [[String: Any]])?
+                    .compactMap { $0["command"] as? String } ?? []
+                if !storedCmds.contains(command) {
+                    // Path changed: rewrite only the agent-pets inner command, preserving
+                    // all other fields (e.g. "type", future keys) and the entry structure.
+                    var inner = entries[idx]["hooks"] as? [[String: Any]] ?? []
+                    inner = inner.map { cmd -> [String: Any] in
+                        guard let storedCmd = cmd["command"] as? String,
+                              isAgentPetsHookCommand(storedCmd) else {
+                            return cmd // never touch non-agent-pets commands
+                        }
+                        var updated = cmd
+                        updated["command"] = command
+                        return updated
+                    }
+                    var entry = entries[idx]
+                    entry["hooks"] = inner
+                    entries[idx] = entry
+                }
+                // else: command already matches, nothing to do.
+            } else {
+                // No agent-pets hook found for this event yet — append.
                 entries.append(["hooks": [["type": "command", "command": command]]])
             }
             hooks[event] = entries

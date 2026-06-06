@@ -148,4 +148,67 @@ final class HookSettingsMergerTests: XCTestCase {
         let agentPetsCount = stop.filter { HookSettingsMerger.isAgentPetsHookCommand($0) }.count
         XCTAssertEqual(agentPetsCount, 1, "Still exactly one agent-pets hook")
     }
+
+    // MARK: - Corrective install: path-change update (M2 review #2 fix)
+
+    /// After installing from /old/agent-pets hook then /new/agent-pets hook, the stored
+    /// command must be the NEW path (not the old one). Strengthens the existing count-only check.
+    func testInstallFromTwoDifferentPathsStoresNewPath() {
+        let oldPath = "/old/agent-pets hook"
+        let newPath = "/new/agent-pets hook"
+        let once = HookSettingsMerger.install(into: [:], command: oldPath)
+        let twice = HookSettingsMerger.install(into: once, command: newPath)
+        for event in HookSettingsMerger.installedEvents {
+            let cmds = commands(twice, event: event)
+            XCTAssertTrue(cmds.contains(newPath),
+                          "Expected new path \(newPath) stored for event \(event), got \(cmds)")
+            XCTAssertFalse(cmds.contains(oldPath),
+                           "Old path \(oldPath) must be removed for event \(event), got \(cmds)")
+        }
+    }
+
+    /// An event whose array contains BOTH a user hook and an old-path agent-pets hook:
+    /// after install from a new path, user hook must be untouched AND agent-pets command updated.
+    func testInstallUpdatesPathButPreservesUserHookInSameEvent() {
+        let userHook = "/usr/bin/other hook"
+        let oldAgentPets = "/old/path/agent-pets hook"
+        let newAgentPets = "/new/path/agent-pets hook"
+        let base: [String: Any] = [
+            "hooks": [
+                "Stop": [
+                    ["hooks": [["type": "command", "command": userHook]]],
+                    ["hooks": [["type": "command", "command": oldAgentPets]]]
+                ]
+            ]
+        ]
+        let result = HookSettingsMerger.install(into: base, command: newAgentPets)
+        let stop = commands(result, event: "Stop")
+        XCTAssertTrue(stop.contains(userHook),
+                      "User hook must be untouched; got \(stop)")
+        XCTAssertFalse(stop.contains(oldAgentPets),
+                       "Old agent-pets path must be replaced; got \(stop)")
+        XCTAssertTrue(stop.contains(newAgentPets),
+                      "New agent-pets path must be stored; got \(stop)")
+        let agentPetsCount = stop.filter { HookSettingsMerger.isAgentPetsHookCommand($0) }.count
+        XCTAssertEqual(agentPetsCount, 1,
+                       "Exactly one agent-pets command must remain; got \(agentPetsCount) in \(stop)")
+    }
+
+    /// Legacy pre-M3 bare command "agent-pets hook" (no absolute path) must be removed
+    /// by uninstall even when called with a fully-qualified absolute path.
+    func testUninstallRemovesBareLegacyCommand() {
+        let bareCommand = "agent-pets hook"
+        let absCommand = "/abs/path/agent-pets hook"
+        // Seed settings with the pre-M3 bare command
+        let base: [String: Any] = [
+            "hooks": [
+                "Stop": [["hooks": [["type": "command", "command": bareCommand]]]]
+            ]
+        ]
+        let result = HookSettingsMerger.uninstall(from: base, command: absCommand)
+        // The bare legacy command is an agent-pets hook by marker; it must be gone
+        let stop = commands(result, event: "Stop")
+        XCTAssertFalse(stop.contains(bareCommand),
+                       "Bare legacy command must be removed by uninstall; got \(stop)")
+    }
 }
