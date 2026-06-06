@@ -60,13 +60,15 @@ struct AgentPetsCLI {
         let projectPath = value(after: "--project", in: args)
         let stateValue = value(after: "--state", in: args)
         let appearanceId = value(after: "--appearance", in: args)
+        let tool = value(after: "--tool", in: args)
         let state = try stateValue.map(parseState)
         let request = SpawnPetRequest(
             id: id,
             name: name,
             projectPath: projectPath,
             state: state,
-            appearanceId: appearanceId
+            appearanceId: appearanceId,
+            tool: tool
         )
         let pet: PetSession = try await post(path: "/v1/pets", body: request)
         print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
@@ -131,7 +133,6 @@ struct AgentPetsCLI {
             throw CLIError.usage(error.description)
         }
 
-        // `command.coarse` affects only hook-driven state mapping, not the wrapper's fixed coding→done/error lifecycle.
         let spawnRequest = SpawnPetRequest(
             id: command.id,
             name: command.name,
@@ -147,6 +148,11 @@ struct AgentPetsCLI {
         process.arguments = command.launchArguments
         process.standardOutput = FileHandle.standardOutput
         process.standardError = FileHandle.standardError
+        // Export the wrapper's choices so any hooks the child fires (e.g. wrapping
+        // `claude`) inherit the same tool/appearance/state-depth. The wrapper's own
+        // lifecycle stays the fixed coding→done/error mapping; `--coarse` only takes
+        // effect through the child's hook driver via AGENTPETS_STATE_DEPTH.
+        process.environment = childEnvironment(for: command)
         do {
             try process.run()
         } catch {
@@ -169,6 +175,22 @@ struct AgentPetsCLI {
             writeStandardError("warning: failed to update pet state after command exit: \(error)")
         }
         return exitCode
+    }
+
+    /// The child process environment, extended with the wrapper's pet choices so any
+    /// hooks the child fires inherit them. Existing env values are preserved.
+    private func childEnvironment(for command: AgentPetsRunCommand) -> [String: String] {
+        var environment = ProcessInfo.processInfo.environment
+        if let tool = command.tool {
+            environment["AGENTPETS_TOOL"] = tool
+        }
+        if let appearance = command.appearanceId {
+            environment["AGENTPETS_APPEARANCE"] = appearance
+        }
+        if command.coarse {
+            environment["AGENTPETS_STATE_DEPTH"] = "coarse"
+        }
+        return environment
     }
 
     /// Drives a pet from a Claude Code hook event on stdin. Never throws or exits non-zero:
@@ -230,17 +252,33 @@ struct AgentPetsCLI {
     }
 
     private func installHooks(_ args: [String], install: Bool) throws {
-        let useProject = args.contains("--project")
-        let dryRun = args.contains("--dry-run")
+        let subcommand = install ? "install-hooks" : "uninstall-hooks"
+        var useProject = false
+        var dryRun = false
+        for arg in args {
+            switch arg {
+            case "--project": useProject = true
+            case "--dry-run": dryRun = true
+            default:
+                throw CLIError.usage("usage: agent-pets \(subcommand) [--project] [--dry-run]")
+            }
+        }
+
         let homeDir = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
         let settingsURL = useProject
             ? URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(".claude/settings.json")
             : URL(fileURLWithPath: homeDir).appendingPathComponent(".claude/settings.json")
 
         let command = hookInstallCommand()
+        let fileExists = FileManager.default.fileExists(atPath: settingsURL.path)
+
+        // If the file exists but is not valid JSON, refuse rather than silently
+        // discarding the user's settings.
         var settings: [String: Any] = [:]
-        if let data = try? Data(contentsOf: settingsURL),
-           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+        if let data = try? Data(contentsOf: settingsURL) {
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw CLIError.server("\(settingsURL.path) is not valid JSON — refusing to modify it. Fix or remove it, then retry.")
+            }
             settings = object
         }
 
@@ -256,12 +294,21 @@ struct AgentPetsCLI {
             return
         }
 
+        // Don't materialise an empty settings file the user never had (e.g. uninstall
+        // on a machine that never ran Claude Code).
+        if !fileExists && updated.isEmpty {
+            print("no AgentPets hooks to \(install ? "install" : "remove")")
+            return
+        }
+
         try FileManager.default.createDirectory(
             at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: settingsURL.path) {
+        if fileExists {
             let backup = settingsURL.appendingPathExtension("agentpets.bak")
             try? FileManager.default.removeItem(at: backup)
-            try? FileManager.default.copyItem(at: settingsURL, to: backup)
+            // Fail loudly if the backup can't be written — a missing safety net is
+            // more dangerous than aborting the edit.
+            try FileManager.default.copyItem(at: settingsURL, to: backup)
         }
         try output.write(to: settingsURL, options: .atomic)
         print("\(install ? "installed" : "uninstalled") AgentPets hooks in \(settingsURL.path)")
@@ -362,7 +409,7 @@ struct AgentPetsCLI {
 
     static let usage = """
     usage:
-      agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id]
+      agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id] [--tool id]
       agent-pets set <id> <state> [--message text]
       agent-pets remove <id>
       agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]

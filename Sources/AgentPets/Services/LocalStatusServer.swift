@@ -85,13 +85,17 @@ final class LocalStatusServer {
 
             case ("POST", "/v1/pets"):
                 let body = try JSONCoding.decoder.decode(SpawnPetRequest.self, from: request.body)
+                let resolvedId = body.id ?? UUID().uuidString
+                // On a re-spawn of an existing pet, preserve its tool/appearance when
+                // the request omits them, rather than silently resetting to defaults.
+                let existing = store.session(id: resolvedId)
                 let pet = store.spawn(
-                    id: body.id ?? UUID().uuidString,
+                    id: resolvedId,
                     name: body.name,
                     projectPath: body.projectPath,
                     initialState: body.state ?? .idle,
-                    appearanceId: body.appearanceId ?? PetAppearance.defaultId,
-                    tool: body.tool ?? AgentTool.claudeCode.rawValue
+                    appearanceId: body.appearanceId ?? existing?.appearanceId ?? PetAppearance.defaultId,
+                    tool: body.tool ?? existing?.tool ?? AgentTool.claudeCode.rawValue
                 )
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data

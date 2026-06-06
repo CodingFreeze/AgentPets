@@ -11,7 +11,10 @@ struct PetView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        // Center the sprite in the (larger, transparent) panel so motion and
+        // reaction transforms have equal headroom on every side. The badge is
+        // offset to the sprite's top-right corner relative to that center.
+        ZStack {
             AnimatedSpriteView(
                 state: session.state,
                 appearanceId: session.appearanceId,
@@ -21,8 +24,8 @@ struct PetView: View {
             if session.state.visualStyle.emphasizesAttention {
                 StatusBadgeView(state: session.state)
                     .offset(
-                        x: PetPanelMetrics.badgeOffsetX,
-                        y: PetPanelMetrics.badgeOffsetY
+                        x: PetPanelMetrics.spriteWidth / 2 + PetPanelMetrics.badgeOffsetX,
+                        y: -PetPanelMetrics.spriteHeight / 2 + PetPanelMetrics.badgeOffsetY
                     )
             }
         }
