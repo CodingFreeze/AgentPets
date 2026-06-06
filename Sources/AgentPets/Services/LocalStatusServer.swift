@@ -90,7 +90,8 @@ final class LocalStatusServer {
                     name: body.name,
                     projectPath: body.projectPath,
                     initialState: body.state ?? .idle,
-                    appearanceId: body.appearanceId ?? PetAppearance.defaultId
+                    appearanceId: body.appearanceId ?? PetAppearance.defaultId,
+                    tool: body.tool ?? AgentTool.claudeCode.rawValue
                 )
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data

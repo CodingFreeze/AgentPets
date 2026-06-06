@@ -22,6 +22,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         case colorIndex
         case position
         case appearanceId
+        case tool
     }
 
     public var id: String
@@ -34,6 +35,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
     public var colorIndex: Int
     public var position: PetPosition?
     public var appearanceId: String
+    public var tool: String
 
     public init(
         id: String,
@@ -45,7 +47,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         lastMessage: String? = nil,
         colorIndex: Int = 0,
         position: PetPosition? = nil,
-        appearanceId: String = PetAppearance.defaultId
+        appearanceId: String = PetAppearance.defaultId,
+        tool: String = AgentTool.claudeCode.rawValue
     ) {
         self.id = id
         self.name = name
@@ -57,6 +60,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         self.colorIndex = colorIndex
         self.position = position
         self.appearanceId = appearanceId
+        self.tool = tool
     }
 
     public init(from decoder: Decoder) throws {
@@ -71,6 +75,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         colorIndex = try container.decodeIfPresent(Int.self, forKey: .colorIndex) ?? 0
         position = try container.decodeIfPresent(PetPosition.self, forKey: .position)
         appearanceId = try container.decodeIfPresent(String.self, forKey: .appearanceId) ?? PetAppearance.defaultId
+        tool = try container.decodeIfPresent(String.self, forKey: .tool) ?? AgentTool.claudeCode.rawValue
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -85,6 +90,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         try container.encode(colorIndex, forKey: .colorIndex)
         try container.encodeIfPresent(position, forKey: .position)
         try container.encode(appearanceId, forKey: .appearanceId)
+        try container.encode(tool, forKey: .tool)
     }
 
     public static func == (lhs: PetSession, rhs: PetSession) -> Bool {
@@ -97,7 +103,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
             lhs.lastMessage == rhs.lastMessage &&
             lhs.colorIndex == rhs.colorIndex &&
             lhs.position == rhs.position &&
-            lhs.appearanceId == rhs.appearanceId
+            lhs.appearanceId == rhs.appearanceId &&
+            lhs.tool == rhs.tool
     }
 }
 
