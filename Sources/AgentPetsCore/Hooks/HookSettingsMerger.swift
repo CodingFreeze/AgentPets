@@ -11,6 +11,12 @@ public enum HookSettingsMerger {
         var hooks = settings["hooks"] as? [String: Any] ?? [:]
 
         for event in installedEvents {
+            // Preserve an existing value of an unrecognized shape rather than
+            // overwriting a user's hand-edited config. Only nil or a proper
+            // array-of-objects is safe to extend.
+            if let existing = hooks[event], !(existing is [[String: Any]]) {
+                continue
+            }
             var entries = hooks[event] as? [[String: Any]] ?? []
             if !containsCommand(entries, command: command) {
                 entries.append(["hooks": [["type": "command", "command": command]]])

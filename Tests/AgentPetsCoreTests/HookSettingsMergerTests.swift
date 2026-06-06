@@ -54,4 +54,15 @@ final class HookSettingsMergerTests: XCTestCase {
         settings = HookSettingsMerger.uninstall(from: settings, command: command)
         XCTAssertEqual(settings["model"] as? String, "opus")
     }
+
+    func testInstallDoesNotOverwriteMalformedEventValue() {
+        // A user who hand-edited their settings with a non-array value at an event key.
+        let settings: [String: Any] = ["hooks": ["PreToolUse": "some-string-value"]]
+        let result = HookSettingsMerger.install(into: settings, command: command)
+        let hooks = result["hooks"] as? [String: Any]
+        XCTAssertEqual(hooks?["PreToolUse"] as? String, "some-string-value",
+                       "install must not overwrite an unrecognized event value shape")
+        // Other events are still installed normally.
+        XCTAssertTrue(commands(result, event: "Stop").contains(command))
+    }
 }
