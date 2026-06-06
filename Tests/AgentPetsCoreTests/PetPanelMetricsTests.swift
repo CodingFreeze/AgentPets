@@ -2,17 +2,22 @@ import XCTest
 @testable import AgentPetsCore
 
 final class PetPanelMetricsTests: XCTestCase {
-    func testPanelSizeFitsSpritePlusBadgeOnly() {
-        XCTAssertEqual(PetPanelMetrics.panelWidth, 80)
-        XCTAssertEqual(PetPanelMetrics.panelHeight, 88)
-        XCTAssertLessThanOrEqual(PetPanelMetrics.panelWidth, 96)
-        XCTAssertLessThanOrEqual(PetPanelMetrics.panelHeight, 96)
+    func testPanelGivesTransformHeadroomAroundSprite() {
+        // The panel must be larger than the sprite on every side so motion and
+        // reaction transforms (scale up to ~1.25x, offsets up to ~12pt) never
+        // reach the window edge and clip the pet.
+        let horizontalHeadroom = (PetPanelMetrics.panelWidth - PetPanelMetrics.spriteWidth) / 2
+        let verticalHeadroom = (PetPanelMetrics.panelHeight - PetPanelMetrics.spriteHeight) / 2
+        // Worst case from centre: spriteSide * 1.25 / 2 + ~12pt offset.
+        let worstExtra = PetPanelMetrics.spriteWidth * 0.25 / 2 + 12
+        XCTAssertGreaterThanOrEqual(horizontalHeadroom, worstExtra)
+        XCTAssertGreaterThanOrEqual(verticalHeadroom, worstExtra)
     }
 
-    func testSpriteAreaMatchesPanelWidth() {
-        XCTAssertEqual(PetPanelMetrics.spriteWidth, 80)
-        XCTAssertEqual(PetPanelMetrics.spriteHeight, 80)
-        XCTAssertEqual(PetPanelMetrics.spriteWidth, PetPanelMetrics.panelWidth)
+    func testSpriteIsSquareAndSmallerThanPanel() {
+        XCTAssertEqual(PetPanelMetrics.spriteWidth, PetPanelMetrics.spriteHeight)
+        XCTAssertLessThan(PetPanelMetrics.spriteWidth, PetPanelMetrics.panelWidth)
+        XCTAssertLessThan(PetPanelMetrics.spriteHeight, PetPanelMetrics.panelHeight)
     }
 
     func testPanelSizeMatchesPetSizeStruct() {
@@ -22,9 +27,7 @@ final class PetPanelMetricsTests: XCTestCase {
         )
     }
 
-    func testNoLegacyCardPaddingBudget() {
-        XCTAssertLessThan(PetPanelMetrics.panelWidth, 88)
-        XCTAssertLessThan(PetPanelMetrics.panelHeight, 112)
+    func testNoLegacyCardPadding() {
         XCTAssertEqual(PetPanelMetrics.contentPadding, 0)
     }
 

@@ -27,7 +27,8 @@ public final class SessionStore {
         name: String,
         projectPath: String? = nil,
         initialState: AgentPetState = .idle,
-        appearanceId: String = PetAppearance.defaultId
+        appearanceId: String = PetAppearance.defaultId,
+        tool: String = AgentTool.claudeCode.rawValue
     ) -> PetSession {
         let now = dateProvider()
         let session = PetSession(
@@ -40,7 +41,8 @@ public final class SessionStore {
             lastMessage: nil,
             colorIndex: colorIndex(for: id),
             position: sessionsById[id]?.position ?? positionStore?.position(for: id),
-            appearanceId: appearanceId
+            appearanceId: appearanceId,
+            tool: tool
         )
         sessionsById[id] = session
         return session

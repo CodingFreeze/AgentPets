@@ -15,6 +15,9 @@ public struct AgentPetsRunCommand: Equatable, Sendable {
     public var id: String?
     public var name: String
     public var projectPath: String?
+    public var appearanceId: String?
+    public var tool: String?
+    public var coarse: Bool
     public var executable: String
     public var arguments: [String]
 
@@ -22,12 +25,18 @@ public struct AgentPetsRunCommand: Equatable, Sendable {
         id: String? = nil,
         name: String = "Agent",
         projectPath: String? = nil,
+        appearanceId: String? = nil,
+        tool: String? = nil,
+        coarse: Bool = false,
         executable: String,
         arguments: [String] = []
     ) {
         self.id = id
         self.name = name
         self.projectPath = projectPath
+        self.appearanceId = appearanceId
+        self.tool = tool
+        self.coarse = coarse
         self.executable = executable
         self.arguments = arguments
     }
@@ -47,12 +56,15 @@ public struct AgentPetsRunCommand: Equatable, Sendable {
             id: value(after: "--id", in: optionArguments),
             name: value(after: "--name", in: optionArguments) ?? "Agent",
             projectPath: value(after: "--project", in: optionArguments),
+            appearanceId: value(after: "--appearance", in: optionArguments),
+            tool: value(after: "--tool", in: optionArguments),
+            coarse: optionArguments.contains("--coarse"),
             executable: executable,
             arguments: Array(childArguments.dropFirst())
         )
     }
 
-    public static let usage = "usage: agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]"
+    public static let usage = "usage: agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]"
 
     public var launchExecutablePath: String {
         "/usr/bin/env"

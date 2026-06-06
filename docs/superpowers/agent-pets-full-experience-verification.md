@@ -199,3 +199,96 @@ attention.aiff  done.aiff  error.aiff  sounds.json
 ```
 
 No raw download caches present.
+
+## M2 Claude Hooks + Config Verification (2026-06-06)
+
+Branch: `feature/m2-claude-hooks`
+
+### git diff --check
+
+```
+exit=0
+```
+
+No whitespace errors.
+
+### swift test
+
+```
+Executed 138 tests, with 0 failures (0 unexpected) in 0.017 seconds
+Test Suite 'All tests' passed
+```
+
+138 XCTest tests (87 baseline + 51 new M2 tests), 0 failures.
+
+New test suites added: `AgentToolTests` (4), `AgentStateMapperTests` (15), `HookSettingsMergerTests` (6), `LongRunningEvaluatorTests` (2), `PetConfigLoaderTests` (5), `PetConfigModelsTests` (5), `PetConfigResolverTests` (7), `PetSessionToolTests` (5), `RunCommandTests` (2 new: `testParsesAppearanceToolAndCoarseFlags`, `testRunFlagsDefaultToNil`).
+
+### verify_runtime_assets.sh
+
+```
+runtime assets verified
+```
+
+Exit 0.
+
+### build_and_run.sh --verify + API check
+
+```
+Build complete!
+```
+
+App launched via `open -n`. API confirmed:
+
+```json
+{"pets":[]}
+```
+
+### End-to-End Hook Lifecycle Smoke
+
+Full `SessionStart → PreToolUse(Grep) → PreToolUse(Edit) → Notification → PostToolUse(error) → Stop → SessionEnd` sequence with session id `hook-e2e`.
+
+```
+--- after SessionStart ---
+hook-e2e	coding	Pets
+
+--- after PreToolUse(Grep) ---
+hook-e2e	researching	Pets
+
+--- after PreToolUse(Edit) ---
+hook-e2e	coding	Pets
+
+--- after Notification ---
+hook-e2e	waiting_for_user	Pets
+
+--- after PostToolUse(error) ---
+hook-e2e	blocked	Pets
+
+--- after Stop ---
+hook-e2e	done	Pets
+
+--- after SessionEnd ---
+(empty — session gone)
+```
+
+All 7 hook lifecycle states match expected behavior exactly.
+
+### Installer Round-Trip (throwaway HOME)
+
+```
+=== install ===
+installed AgentPets hooks in /tmp/.../settings.json
+
+=== keys after install ===
+['Notification', 'PostToolUse', 'PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit']
+
+=== entry count per event (idempotent re-install) ===
+[1, 1, 1, 1, 1, 1, 1]
+
+=== hooks key present after uninstall? ===
+False
+
+=== backup exists? ===
+backup exists
+```
+
+All 7 event keys installed; idempotent re-install keeps each event at exactly 1 entry; after uninstall the `hooks` key is removed; `.agentpets.bak` backup is created on the second install. TMPHOME cleaned up.

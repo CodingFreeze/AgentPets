@@ -41,6 +41,13 @@ struct AgentPetsCLI {
             for pet in response.pets {
                 print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
             }
+        case "hook":
+            await runHook(Array(arguments.dropFirst()))
+            return 0
+        case "install-hooks":
+            try installHooks(Array(arguments.dropFirst()), install: true)
+        case "uninstall-hooks":
+            try installHooks(Array(arguments.dropFirst()), install: false)
         default:
             throw CLIError.usage(Self.usage)
         }
@@ -53,13 +60,15 @@ struct AgentPetsCLI {
         let projectPath = value(after: "--project", in: args)
         let stateValue = value(after: "--state", in: args)
         let appearanceId = value(after: "--appearance", in: args)
+        let tool = value(after: "--tool", in: args)
         let state = try stateValue.map(parseState)
         let request = SpawnPetRequest(
             id: id,
             name: name,
             projectPath: projectPath,
             state: state,
-            appearanceId: appearanceId
+            appearanceId: appearanceId,
+            tool: tool
         )
         let pet: PetSession = try await post(path: "/v1/pets", body: request)
         print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
@@ -128,7 +137,9 @@ struct AgentPetsCLI {
             id: command.id,
             name: command.name,
             projectPath: command.projectPath,
-            state: .coding
+            state: .coding,
+            appearanceId: command.appearanceId,
+            tool: command.tool
         )
         let pet: PetSession = try await post(path: "/v1/pets", body: spawnRequest)
 
@@ -137,6 +148,11 @@ struct AgentPetsCLI {
         process.arguments = command.launchArguments
         process.standardOutput = FileHandle.standardOutput
         process.standardError = FileHandle.standardError
+        // Export the wrapper's choices so any hooks the child fires (e.g. wrapping
+        // `claude`) inherit the same tool/appearance/state-depth. The wrapper's own
+        // lifecycle stays the fixed coding→done/error mapping; `--coarse` only takes
+        // effect through the child's hook driver via AGENTPETS_STATE_DEPTH.
+        process.environment = childEnvironment(for: command)
         do {
             try process.run()
         } catch {
@@ -159,6 +175,151 @@ struct AgentPetsCLI {
             writeStandardError("warning: failed to update pet state after command exit: \(error)")
         }
         return exitCode
+    }
+
+    /// The child process environment, extended with the wrapper's pet choices so any
+    /// hooks the child fires inherit them. Existing env values are preserved.
+    private func childEnvironment(for command: AgentPetsRunCommand) -> [String: String] {
+        var environment = ProcessInfo.processInfo.environment
+        if let tool = command.tool {
+            environment["AGENTPETS_TOOL"] = tool
+        }
+        if let appearance = command.appearanceId {
+            environment["AGENTPETS_APPEARANCE"] = appearance
+        }
+        if command.coarse {
+            environment["AGENTPETS_STATE_DEPTH"] = "coarse"
+        }
+        return environment
+    }
+
+    /// Drives a pet from a Claude Code hook event on stdin. Never throws or exits non-zero:
+    /// a pet failure must never break the host session.
+    private func runHook(_ args: [String]) async {
+        let data = FileHandle.standardInput.readDataToEndOfFile()
+        guard let event = HookEvent(json: data), let sessionId = event.sessionId else {
+            return
+        }
+
+        let loader = PetConfigLoader.applicationSupportLoader()
+        let global = loader.loadGlobal()
+        let project = event.cwd.flatMap { loader.loadProject(startingAt: $0) }
+        let tool = AgentTool.resolved(from: ProcessInfo.processInfo.environment["AGENTPETS_TOOL"])
+        let overrides = environmentOverrides()
+        let config = PetConfigResolver.resolve(tool: tool, overrides: overrides, project: project, global: global)
+
+        switch AgentStateMapper.outcome(for: event, depth: config.stateDepth) {
+        case .spawn(let state):
+            let name = event.cwd.map { ($0 as NSString).lastPathComponent } ?? "Agent"
+            let request = SpawnPetRequest(
+                id: sessionId, name: name, projectPath: event.cwd,
+                state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
+            )
+            _ = try? await postQuietly(path: "/v1/pets", body: request)
+        case .setState(let state):
+            guard let id = try? escapedPathComponent(sessionId) else { return }
+            _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
+        case .remove:
+            guard let id = try? escapedPathComponent(sessionId) else { return }
+            try? await deleteQuietly(path: "/v1/pets/\(id)")
+        case .ignore:
+            break
+        }
+    }
+
+    private func environmentOverrides() -> PetConfigOverrides? {
+        let env = ProcessInfo.processInfo.environment
+        let appearance = env["AGENTPETS_APPEARANCE"]
+        let depth = env["AGENTPETS_STATE_DEPTH"].flatMap(StateDepth.init(rawValue:))
+        let sound = env["AGENTPETS_SOUND"].map { $0 == "1" || $0.lowercased() == "true" }
+        if appearance == nil && depth == nil && sound == nil { return nil }
+        return PetConfigOverrides(appearance: appearance, stateDepth: depth, sound: sound)
+    }
+
+    /// POST with a short timeout that swallows connection failures (app not running).
+    private func postQuietly<T: Encodable>(path: String, body: T) async throws {
+        var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONCoding.encoder.encode(body)
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    private func deleteQuietly(path: String) async throws {
+        var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
+        request.httpMethod = "DELETE"
+        _ = try? await URLSession.shared.data(for: request)
+    }
+
+    private func installHooks(_ args: [String], install: Bool) throws {
+        let subcommand = install ? "install-hooks" : "uninstall-hooks"
+        var useProject = false
+        var dryRun = false
+        for arg in args {
+            switch arg {
+            case "--project": useProject = true
+            case "--dry-run": dryRun = true
+            default:
+                throw CLIError.usage("usage: agent-pets \(subcommand) [--project] [--dry-run]")
+            }
+        }
+
+        let homeDir = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let settingsURL = useProject
+            ? URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(".claude/settings.json")
+            : URL(fileURLWithPath: homeDir).appendingPathComponent(".claude/settings.json")
+
+        let command = hookInstallCommand()
+        let fileExists = FileManager.default.fileExists(atPath: settingsURL.path)
+
+        // If the file exists but is not valid JSON, refuse rather than silently
+        // discarding the user's settings.
+        var settings: [String: Any] = [:]
+        if let data = try? Data(contentsOf: settingsURL) {
+            guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw CLIError.server("\(settingsURL.path) is not valid JSON — refusing to modify it. Fix or remove it, then retry.")
+            }
+            settings = object
+        }
+
+        let updated = install
+            ? HookSettingsMerger.install(into: settings, command: command)
+            : HookSettingsMerger.uninstall(from: settings, command: command)
+
+        let output = try JSONSerialization.data(withJSONObject: updated, options: [.prettyPrinted, .sortedKeys])
+
+        if dryRun {
+            FileHandle.standardOutput.write(output)
+            print("\n(dry run — \(settingsURL.path) not modified)")
+            return
+        }
+
+        // Don't materialise an empty settings file the user never had (e.g. uninstall
+        // on a machine that never ran Claude Code).
+        if !fileExists && updated.isEmpty {
+            print("no AgentPets hooks to \(install ? "install" : "remove")")
+            return
+        }
+
+        try FileManager.default.createDirectory(
+            at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fileExists {
+            let backup = settingsURL.appendingPathExtension("agentpets.bak")
+            try? FileManager.default.removeItem(at: backup)
+            // Fail loudly if the backup can't be written — a missing safety net is
+            // more dangerous than aborting the edit.
+            try FileManager.default.copyItem(at: settingsURL, to: backup)
+        }
+        try output.write(to: settingsURL, options: .atomic)
+        print("\(install ? "installed" : "uninstalled") AgentPets hooks in \(settingsURL.path)")
+    }
+
+    /// The command Claude Code will run for each hook event. Uses the resolved CLI path so
+    /// it works regardless of the user's PATH.
+    private func hookInstallCommand() -> String {
+        let executable = ProcessInfo.processInfo.arguments.first ?? "agent-pets"
+        let resolved = URL(fileURLWithPath: executable).standardizedFileURL.path
+        return "\(resolved) hook"
     }
 
     private func parseState(_ raw: String) throws -> AgentPetState {
@@ -248,13 +409,16 @@ struct AgentPetsCLI {
 
     static let usage = """
     usage:
-      agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id]
+      agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id] [--tool id]
       agent-pets set <id> <state> [--message text]
       agent-pets remove <id>
-      agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]
+      agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]
       agent-pets lineup [--edge right|left|top|bottom] [--spacing points]
       agent-pets demo
       agent-pets list
+      agent-pets hook                       (reads a Claude Code hook event as JSON on stdin)
+      agent-pets install-hooks [--project] [--dry-run]
+      agent-pets uninstall-hooks [--project] [--dry-run]
     """
 }
 

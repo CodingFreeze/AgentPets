@@ -20,7 +20,7 @@ final class RunCommandTests: XCTestCase {
 
     func testRunCommandRequiresSeparatorAndChildCommand() {
         XCTAssertThrowsError(try AgentPetsRunCommand.parse(["--name", "Frontend"])) { error in
-            XCTAssertEqual(String(describing: error), "usage: agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]")
+            XCTAssertEqual(String(describing: error), "usage: agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]")
         }
     }
 
@@ -43,5 +43,20 @@ final class RunCommandTests: XCTestCase {
 
         XCTAssertEqual(update.state, .error)
         XCTAssertEqual(update.message, "Process exited with status 7")
+    }
+
+    func testParsesAppearanceToolAndCoarseFlags() throws {
+        let command = try AgentPetsRunCommand.parse(
+            ["--name", "Run", "--appearance", "agent-dog", "--tool", "codex", "--coarse", "--", "echo", "hi"])
+        XCTAssertEqual(command.appearanceId, "agent-dog")
+        XCTAssertEqual(command.tool, "codex")
+        XCTAssertTrue(command.coarse)
+    }
+
+    func testRunFlagsDefaultToNil() throws {
+        let command = try AgentPetsRunCommand.parse(["--name", "Run", "--", "echo", "hi"])
+        XCTAssertNil(command.appearanceId)
+        XCTAssertNil(command.tool)
+        XCTAssertFalse(command.coarse)
     }
 }

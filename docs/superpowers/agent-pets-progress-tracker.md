@@ -25,6 +25,7 @@ Plan the next animation/audio polish milestone and the later complete pet experi
 | Animation/audio polish planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`; scope is sprite strips, manifests, quiet error sound, and verification. |
 | Complete pet experience planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`; execute only after animation/audio polish is verified. |
 | Animation/audio polish | Complete | Tests pass (87/0), assets verified, bundle clean at 1.1M; sprite strips (6 clips × 2 appearances), manifests wired, error.aiff at volume 0.16 confirmed in bundle; manual visual/sound confirmation remains a human check. |
+| M2 Claude hooks + config | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m2-claude-hooks-config.md`; hook driver, installer, layered config, state mapper, long_running timer. 138 tests, 0 failures; full hook lifecycle smoke verified; installer round-trip verified. |
 
 ## Review Findings Being Addressed
 
