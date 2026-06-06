@@ -113,6 +113,27 @@ final class LocalStatusServer {
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
 
+            case ("POST", let path) where path.hasPrefix("/v1/pets/") && path.hasSuffix("/appearance"):
+                guard let id = petId(from: path, suffix: "/appearance") else {
+                    return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
+                }
+                let body = try JSONCoding.decoder.decode(UpdatePetAppearanceRequest.self, from: request.body)
+                guard let pet = store.updateAppearance(id: id, appearanceId: PetAppearance.resolved(for: body.appearanceId)) else {
+                    return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
+                }
+                notifyStoreChanged()
+                return HTTPResponse(status: 200, body: pet).data
+
+            case ("POST", let path) where path.hasPrefix("/v1/pets/") && path.hasSuffix("/end"):
+                guard let id = petId(from: path, suffix: "/end") else {
+                    return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
+                }
+                guard let pet = store.markEnded(id: id) else {
+                    return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
+                }
+                notifyStoreChanged()
+                return HTTPResponse(status: 200, body: pet).data
+
             case ("DELETE", let path) where path.hasPrefix("/v1/pets/"):
                 guard let id = petId(from: path) else {
                     return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
@@ -218,14 +239,13 @@ private struct HTTPResponse {
         default: statusText = "OK"
         }
 
-        let header = """
-        HTTP/1.1 \(status) \(statusText)\r
-        Content-Type: application/json\r
-        Content-Length: \(rawBody.count)\r
-        Connection: close\r
-        \r
-
-        """
+        var header = "HTTP/1.1 \(status) \(statusText)\r\n"
+        if !rawBody.isEmpty {
+            header += "Content-Type: application/json\r\n"
+        }
+        header += "Content-Length: \(rawBody.count)\r\n"
+        header += "Connection: close\r\n"
+        header += "\r\n"
         return Data(header.utf8) + rawBody
     }
 }

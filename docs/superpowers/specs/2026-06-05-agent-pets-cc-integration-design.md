@@ -215,3 +215,60 @@ Existing 87 tests must keep passing.
 - Consistency: API stays stable; all model additions are back-compat defaulted; gating mirrors the existing project pattern.
 - Scope: large but coherent (one driver/config/animation loop, generalized). Sequenced M1→M2→M3 with gates so each implementation plan stays focused.
 - Ambiguity: precedence order, lifecycle calls (`Stop`/`SessionEnd`), and blocked-vs-error are all pinned explicitly.
+
+---
+
+## MCP Mapping Findings (M3 Task 6 spike)
+
+Date: 2026-06-06. Validates how the `agent-pets-mcp` server (Task 7) resolves *which pet* a
+`set_status` call should update, before the server is built.
+
+### The design doc's original mechanism doesn't survive process boundaries
+
+The "MCP `set_status`" section above proposed: "the hook driver exports `AGENTPETS_PET_ID` at
+session start; the MCP server reads it." That can't work as written — the hook driver and the
+MCP server are **separate processes**; a child can't export an env var into a sibling process
+that Claude Code launches independently. This is exactly why Task 3's **on-disk
+`SessionRegistry`** exists: it's the cross-process channel.
+
+### What a Claude Code stdio MCP server can actually observe
+
+- **cwd (primary signal).** Claude Code launches a stdio MCP server as a child process; the
+  child inherits a working directory. In a normal project session that is the project root —
+  the same path the hook driver receives in the event's `cwd` field and writes into the
+  registry. So `SessionRegistry.petId(forCwd: FileManager.default.currentDirectoryPath)`
+  resolves the session's pet. Task 3's cwd **normalization** (`resolvingSymlinksInPath`)
+  guarantees the hook-side write and the MCP-side read hash to the same file even across
+  `/tmp` ↔ `/private/tmp` symlink drift.
+- **`roots` (secondary).** The MCP `initialize` handshake may carry `roots` (workspace dirs)
+  in client capabilities. When present, `roots[0]` is an alternative cwd source. Not relied
+  upon as primary because availability varies by client/version.
+- **`session_id` (not available).** Claude Code does **not** pass its session id to MCP
+  servers, so the pet id cannot be the CC session id directly (unlike the hook driver, where
+  pet id = `session_id`). The registry indirection (cwd → petId) is what bridges this.
+
+### Decision — resolution chain for `agent-pets-mcp` (Task 7)
+
+Resolve the target pet id in this order (first hit wins):
+
+1. **`AGENTPETS_PET_ID` env** — explicit, most reliable. A user can set it in the MCP server
+   entry of their Claude Code MCP config to pin a pet per project. Used verbatim.
+2. **Registry by cwd** — `SessionRegistry.applicationSupportRegistry().petId(forCwd: cwd)`
+   where `cwd = AGENTPETS_PET_CWD env ?? FileManager.default.currentDirectoryPath`. This is
+   the zero-config path that works whenever the hook driver registered the session (which it
+   does on `SessionStart`). The optional `AGENTPETS_PET_CWD` override exists for cases where
+   the MCP server's cwd differs from the project root.
+3. **(future)** `roots[0]` from `initialize` → registry, if/when needed.
+
+If none resolves, `tools/call` returns a non-fatal MCP error result ("no pet for this
+session — set AGENTPETS_PET_ID or ensure AgentPets hooks are installed"); the server never
+crashes. Pet-id resolution is a small pure function (testable) feeding the already-tested
+`SessionRegistry`; `MCPToolPlanner` takes the resolved id as input and stays pure.
+
+### Why this is safe to build on
+
+The cwd-registry path is verified end-to-end by Task 3's smoke (SessionStart writes the
+entry, SessionEnd removes it) and unit tests (including the symlink-normalization test). The
+`AGENTPETS_PET_ID` escape hatch removes any residual risk from cwd ambiguity. No live Claude
+Code MCP round-trip was needed to commit to this design — the registry is the contract, and
+it's already proven.

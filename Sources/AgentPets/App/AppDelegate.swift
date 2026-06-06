@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelManager: PetPanelManager?
     private var simulator: FakeSessionSimulator?
     private var longRunningMonitor: LongRunningMonitor?
+    private var doneLingerMonitor: DoneLingerMonitor?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -19,9 +20,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.panelManager = panelManager
         self.simulator = FakeSessionSimulator(store: store)
 
-        let longRunningMonitor = LongRunningMonitor(store: store)
+        let config = PetConfigLoader.applicationSupportLoader().loadGlobal()
+        let longRunningThreshold = config?.longRunningThresholdSeconds ?? 45
+        let doneLinger = config?.doneLingerSeconds ?? 60
+
+        let longRunningMonitor = LongRunningMonitor(store: store, thresholdSeconds: longRunningThreshold)
         longRunningMonitor.start()
         self.longRunningMonitor = longRunningMonitor
+
+        let doneLingerMonitor = DoneLingerMonitor(store: store, lingerSeconds: doneLinger)
+        doneLingerMonitor.start()
+        self.doneLingerMonitor = doneLingerMonitor
 
         let server = LocalStatusServer(store: store, audioManager: audioManager)
         do {
@@ -67,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         simulator?.stop()
         server?.stop()
         longRunningMonitor?.stop()
+        doneLingerMonitor?.stop()
     }
 
     func runDemo() {

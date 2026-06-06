@@ -59,4 +59,52 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(store.sessions[0].name, "Second")
         XCTAssertEqual(store.sessions[0].state, .coding)
     }
+
+    func testUpdateAppearanceUpdatesAppearanceIdAndReturnsSession() {
+        let store = SessionStore(dateProvider: {
+            Date(timeIntervalSince1970: 200)
+        })
+        _ = store.spawn(id: "pet-a", name: "Alpha", initialState: .idle, appearanceId: "agent-cat")
+
+        let updated = store.updateAppearance(id: "pet-a", appearanceId: "agent-dog")
+
+        XCTAssertNotNil(updated)
+        XCTAssertEqual(updated?.appearanceId, "agent-dog")
+        XCTAssertEqual(store.session(id: "pet-a")?.appearanceId, "agent-dog")
+    }
+
+    func testUpdateAppearanceReturnsNilForUnknownId() {
+        let store = SessionStore()
+
+        let result = store.updateAppearance(id: "does-not-exist", appearanceId: "agent-dog")
+
+        XCTAssertNil(result)
+    }
+
+    func testMarkEndedSetsDoneAndEndedAt() {
+        let store = SessionStore(dateProvider: { Date(timeIntervalSince1970: 500) })
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+
+        let ended = store.markEnded(id: "pet-e")
+
+        XCTAssertEqual(ended?.state, .done)
+        XCTAssertEqual(ended?.endedAt, Date(timeIntervalSince1970: 500))
+        XCTAssertEqual(store.session(id: "pet-e")?.endedAt, Date(timeIntervalSince1970: 500))
+    }
+
+    func testMarkEndedReturnsNilForUnknownId() {
+        let store = SessionStore()
+        XCTAssertNil(store.markEnded(id: "nope"))
+    }
+
+    func testRespawnClearsEndedAt() {
+        let store = SessionStore(dateProvider: { Date(timeIntervalSince1970: 500) })
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+        _ = store.markEnded(id: "pet-e")
+
+        // A re-attach/re-spawn of the same id must clear the ended marker.
+        _ = store.spawn(id: "pet-e", name: "Echo", initialState: .coding)
+
+        XCTAssertNil(store.session(id: "pet-e")?.endedAt)
+    }
 }

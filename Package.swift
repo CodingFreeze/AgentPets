@@ -8,7 +8,8 @@ let package = Package(
     ],
     products: [
         .executable(name: "AgentPets", targets: ["AgentPets"]),
-        .executable(name: "agent-pets", targets: ["AgentPetsCLI"])
+        .executable(name: "agent-pets", targets: ["AgentPetsCLI"]),
+        .executable(name: "agent-pets-mcp", targets: ["AgentPetsMCP"])
     ],
     targets: [
         .target(
@@ -40,6 +41,11 @@ let package = Package(
             name: "AgentPetsCLI",
             dependencies: ["AgentPetsCore"],
             path: "Sources/AgentPetsCLI"
+        ),
+        .executableTarget(
+            name: "AgentPetsMCP",
+            dependencies: ["AgentPetsCore"],
+            path: "Sources/AgentPetsMCP"
         ),
         .testTarget(
             name: "AgentPetsCoreTests",

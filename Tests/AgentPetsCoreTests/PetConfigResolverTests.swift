@@ -20,12 +20,27 @@ final class PetConfigResolverTests: XCTestCase {
         XCTAssertEqual(result.stateDepth, .coarse)
     }
 
-    func testGlobalDefaultsBeatToolDefaults() {
+    // A global catch-all default applies only when there is no per-tool default for the
+    // resolving tool. (Precedence: override > project > toolDefault > global default > builtin.)
+    func testGlobalDefaultAppliesWhenNoToolDefault() {
         let global = AgentPetsConfig(defaultAppearance: "agent-dog", defaultStateDepth: .coarse, sound: false)
         let result = PetConfigResolver.resolve(tool: .claudeCode, overrides: nil, project: nil, global: global)
         XCTAssertEqual(result.appearanceId, "agent-dog")
         XCTAssertEqual(result.stateDepth, .coarse)
         XCTAssertFalse(result.soundEnabled)
+    }
+
+    // The whole point of toolDefaults: "codex always gets a dog" must hold even when a
+    // global catch-all default is also set. Per-tool default outranks the global default.
+    func testToolDefaultBeatsGlobalDefault() {
+        let global = AgentPetsConfig(
+            defaultAppearance: "agent-cat",
+            defaultStateDepth: .rich,
+            toolDefaults: ["codex": PetToolDefault(appearance: "agent-dog", stateDepth: .coarse)]
+        )
+        let result = PetConfigResolver.resolve(tool: .codex, overrides: nil, project: nil, global: global)
+        XCTAssertEqual(result.appearanceId, "agent-dog")
+        XCTAssertEqual(result.stateDepth, .coarse)
     }
 
     func testProjectBeatsGlobal() {
