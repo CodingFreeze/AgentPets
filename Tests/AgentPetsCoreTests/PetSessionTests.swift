@@ -12,7 +12,8 @@ final class PetSessionTests: XCTestCase {
             updatedAt: Date(timeIntervalSince1970: 2),
             lastMessage: "Editing files",
             colorIndex: 3,
-            position: PetPosition(x: 10, y: 20)
+            position: PetPosition(x: 10, y: 20),
+            appearanceId: "agent-dog"
         )
 
         let data = try JSONCoding.encoder.encode(session)
@@ -27,7 +28,30 @@ final class PetSessionTests: XCTestCase {
         XCTAssertEqual(decoded.lastMessage, "Editing files")
         XCTAssertEqual(decoded.colorIndex, 3)
         XCTAssertEqual(decoded.position, PetPosition(x: 10, y: 20))
+        XCTAssertEqual(decoded.appearanceId, "agent-dog")
         XCTAssertEqual(decoded, session)
+    }
+
+    func testMissingAppearanceIdDecodesAsDefault() throws {
+        let legacyJSON = Data("""
+        {
+          "id": "legacy",
+          "name": "Legacy",
+          "state": "idle",
+          "createdAt": "1970-01-01T00:00:00.000000000Z",
+          "updatedAt": "1970-01-01T00:00:00.000000000Z",
+          "colorIndex": 0
+        }
+        """.utf8)
+
+        let decoded = try JSONCoding.decoder.decode(PetSession.self, from: legacyJSON)
+
+        XCTAssertEqual(decoded.appearanceId, PetAppearance.defaultId)
+    }
+
+    func testDefaultAppearanceIdIsAgentCat() {
+        let session = PetSession(id: "fresh", name: "Fresh")
+        XCTAssertEqual(session.appearanceId, "agent-cat")
     }
 
     func testDefaultDatesRoundTripAtWirePrecision() throws {

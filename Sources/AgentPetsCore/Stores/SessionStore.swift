@@ -5,12 +5,15 @@ public final class SessionStore {
 
     private var sessionsById: [String: PetSession]
     private let dateProvider: DateProvider
+    private let positionStore: PetPositionPersisting?
 
     public init(
         sessions: [PetSession] = [],
+        positionStore: PetPositionPersisting? = nil,
         dateProvider: @escaping DateProvider = Date.init
     ) {
         self.sessionsById = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
+        self.positionStore = positionStore
         self.dateProvider = dateProvider
     }
 
@@ -23,7 +26,8 @@ public final class SessionStore {
         id: String = UUID().uuidString,
         name: String,
         projectPath: String? = nil,
-        initialState: AgentPetState = .idle
+        initialState: AgentPetState = .idle,
+        appearanceId: String = PetAppearance.defaultId
     ) -> PetSession {
         let now = dateProvider()
         let session = PetSession(
@@ -35,7 +39,8 @@ public final class SessionStore {
             updatedAt: now,
             lastMessage: nil,
             colorIndex: colorIndex(for: id),
-            position: sessionsById[id]?.position
+            position: sessionsById[id]?.position ?? positionStore?.position(for: id),
+            appearanceId: appearanceId
         )
         sessionsById[id] = session
         return session
@@ -61,6 +66,7 @@ public final class SessionStore {
         session.position = position
         session.updatedAt = dateProvider()
         sessionsById[id] = session
+        positionStore?.save(position: position, for: id)
         return session
     }
 

@@ -56,7 +56,7 @@ run_app() {
 }
 
 open_app() {
-  nohup "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
+  "$APP_BINARY" >/tmp/agentpets.log 2>&1 &
 }
 
 wait_for_api() {

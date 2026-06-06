@@ -25,11 +25,7 @@ public enum AgentPetState: String, Codable, CaseIterable, Sendable {
             return .attention
         case .done:
             return .done
-        case .blocked:
-            return .blocked
-        case .error:
-            return .error
-        case .idle, .coding, .researching, .longRunning:
+        case .idle, .coding, .researching, .blocked, .error, .longRunning:
             return nil
         }
     }

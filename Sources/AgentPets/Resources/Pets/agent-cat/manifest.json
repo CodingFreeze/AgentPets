@@ -1,17 +1,18 @@
 {
-  "id": "agent-cat",
+  "appearanceId": "agent-cat",
   "displayName": "Agent Cat",
   "frameWidth": 64,
   "frameHeight": 64,
   "scale": 3,
-  "animations": {
-    "idle": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "coding": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "researching": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "waiting_for_user": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "done": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "blocked": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "error": { "file": "idle.png", "frames": 1, "fps": 1 },
-    "long_running": { "file": "idle.png", "frames": 1, "fps": 1 }
+  "defaultClip": "idle",
+  "clips": {
+    "idle": { "file": "idle.png", "frames": 1, "fps": 6, "loop": true },
+    "coding": { "file": "idle.png", "frames": 1, "fps": 8, "loop": true },
+    "researching": { "file": "idle.png", "frames": 1, "fps": 7, "loop": true },
+    "waiting_for_user": { "file": "idle.png", "frames": 1, "fps": 10, "loop": true },
+    "done": { "file": "idle.png", "frames": 1, "fps": 10, "loop": false },
+    "blocked": { "file": "idle.png", "frames": 1, "fps": 8, "loop": true },
+    "error": { "file": "idle.png", "frames": 1, "fps": 12, "loop": true },
+    "long_running": { "file": "idle.png", "frames": 1, "fps": 5, "loop": true }
   }
 }

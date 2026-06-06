@@ -30,6 +30,26 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertTrue(store.sessions.isEmpty)
     }
 
+    func testSpawnStoresAppearanceId() {
+        let store = SessionStore()
+        let spawned = store.spawn(
+            id: "dog1",
+            name: "Dog",
+            initialState: .idle,
+            appearanceId: "agent-dog"
+        )
+
+        XCTAssertEqual(spawned.appearanceId, "agent-dog")
+        XCTAssertEqual(store.session(id: "dog1")?.appearanceId, "agent-dog")
+    }
+
+    func testSpawnDefaultsAppearanceIdToAgentCat() {
+        let store = SessionStore()
+        let spawned = store.spawn(id: "cat1", name: "Cat", initialState: .idle)
+
+        XCTAssertEqual(spawned.appearanceId, PetAppearance.defaultId)
+    }
+
     func testSpawnReplacesExistingIdInsteadOfDuplicating() {
         let store = SessionStore()
         _ = store.spawn(id: "same", name: "First", initialState: .idle)

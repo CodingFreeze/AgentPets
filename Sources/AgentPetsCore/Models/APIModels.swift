@@ -5,17 +5,20 @@ public struct SpawnPetRequest: Codable, Equatable, Sendable {
     public var name: String
     public var projectPath: String?
     public var state: AgentPetState?
+    public var appearanceId: String?
 
     public init(
         id: String? = nil,
         name: String,
         projectPath: String? = nil,
-        state: AgentPetState? = nil
+        state: AgentPetState? = nil,
+        appearanceId: String? = nil
     ) {
         self.id = id
         self.name = name
         self.projectPath = projectPath
         self.state = state
+        self.appearanceId = appearanceId
     }
 }
 

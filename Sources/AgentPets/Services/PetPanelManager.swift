@@ -7,7 +7,13 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
     private let store: SessionStore
     private var panelsById: [String: NSPanel] = [:]
     private var idsByPanel: [ObjectIdentifier: String] = [:]
-    private let petSize = NSSize(width: 112, height: 128)
+    private let petSize = NSSize(
+        width: PetPanelMetrics.panelWidth,
+        height: PetPanelMetrics.panelHeight
+    )
+    private let lineupSpacing: Double = 12
+    private var snapWorkItemsByPanel: [ObjectIdentifier: DispatchWorkItem] = [:]
+    private var transitionTracker = PetStateTransitionTracker()
 
     init(store: SessionStore) {
         self.store = store
@@ -16,6 +22,10 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
     func syncPanels() {
         let sessions = store.sessions
         let activeIds = Set(sessions.map(\.id))
+        let displayTransitions = transitionTracker.transitions(for: sessions)
+        let reactionsById = Dictionary(
+            uniqueKeysWithValues: displayTransitions.map { ($0.petId, $0.initialReaction) }
+        )
 
         for id in Array(panelsById.keys) where !activeIds.contains(id) {
             if let panel = panelsById[id] {
@@ -26,10 +36,12 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
         }
 
         for session in sessions {
+            let initialReaction = reactionsById[session.id] ?? .none
+            let rootView = PetView(session: session, initialReaction: initialReaction)
             if let panel = panelsById[session.id] {
-                panel.contentView = DraggableHostingView(rootView: PetView(session: session))
+                panel.contentView = DraggableHostingView(rootView: rootView)
             } else {
-                panelsById[session.id] = makePanel(for: session)
+                panelsById[session.id] = makePanel(for: session, initialReaction: initialReaction)
             }
         }
     }
@@ -64,9 +76,10 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
 
         let origin = panel.frame.origin
         _ = store.updatePosition(id: id, position: PetPosition(x: origin.x, y: origin.y))
+        scheduleSnapToEdge(for: panel, id: id)
     }
 
-    private func makePanel(for session: PetSession) -> NSPanel {
+    private func makePanel(for session: PetSession, initialReaction: PetReaction = .none) -> NSPanel {
         let origin = session.position.map { NSPoint(x: $0.x, y: $0.y) } ?? defaultOrigin()
         let panel = NSPanel(
             contentRect: NSRect(origin: origin, size: petSize),
@@ -86,7 +99,7 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
             .fullScreenAuxiliary,
             .stationary
         ]
-        panel.contentView = DraggableHostingView(rootView: PetView(session: session))
+        panel.contentView = DraggableHostingView(rootView: PetView(session: session, initialReaction: initialReaction))
         panel.delegate = self
         idsByPanel[ObjectIdentifier(panel)] = session.id
         panel.orderFrontRegardless()
@@ -95,11 +108,56 @@ final class PetPanelManager: NSObject, NSWindowDelegate {
 
     private func defaultOrigin() -> NSPoint {
         guard let screen = NSScreen.main else { return NSPoint(x: 100, y: 100) }
-        let frame = screen.visibleFrame
         let index = panelsById.count
-        return NSPoint(
-            x: frame.maxX - petSize.width - 16,
-            y: frame.maxY - petSize.height - 16 - CGFloat(index) * (petSize.height + 12)
+        let placeholders = (0...index).map { PetSession(id: "spawn-\($0)", name: "") }
+        let positions = PetLineup.calculate(
+            sessions: placeholders,
+            request: LineupRequest(edge: .right, spacing: lineupSpacing),
+            visibleFrame: visibleFrame(for: screen),
+            petSize: PetSize(width: petSize.width, height: petSize.height)
+        )
+        guard let position = positions["spawn-\(index)"] else {
+            return NSPoint(x: 100, y: 100)
+        }
+        return NSPoint(x: position.x, y: position.y)
+    }
+
+    private func scheduleSnapToEdge(for panel: NSPanel, id: String) {
+        let key = ObjectIdentifier(panel)
+        snapWorkItemsByPanel[key]?.cancel()
+
+        let work = DispatchWorkItem { [weak self, weak panel] in
+            guard let self, let panel else { return }
+            self.snapPanelToEdge(panel, id: id)
+            self.snapWorkItemsByPanel[key] = nil
+        }
+        snapWorkItemsByPanel[key] = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+    }
+
+    private func snapPanelToEdge(_ panel: NSPanel, id: String) {
+        guard let screen = NSScreen.main else { return }
+
+        let origin = panel.frame.origin
+        let snapped = PetSnap.snapToEdge(
+            position: PetPosition(x: origin.x, y: origin.y),
+            visibleFrame: visibleFrame(for: screen),
+            petSize: PetSize(width: petSize.width, height: petSize.height)
+        )
+
+        guard snapped.x != origin.x || snapped.y != origin.y else { return }
+
+        panel.setFrameOrigin(NSPoint(x: snapped.x, y: snapped.y))
+        _ = store.updatePosition(id: id, position: snapped)
+    }
+
+    private func visibleFrame(for screen: NSScreen) -> VisibleFrame {
+        let frame = screen.visibleFrame
+        return VisibleFrame(
+            x: frame.origin.x,
+            y: frame.origin.y,
+            width: frame.width,
+            height: frame.height
         )
     }
 }

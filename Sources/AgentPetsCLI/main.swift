@@ -17,7 +17,7 @@ enum CLIError: Error, CustomStringConvertible {
 struct AgentPetsCLI {
     let baseURL = URL(string: "http://127.0.0.1:47771")!
 
-    func run(arguments: [String]) async throws {
+    func run(arguments: [String]) async throws -> Int32 {
         guard let command = arguments.first else {
             throw CLIError.usage(Self.usage)
         }
@@ -29,6 +29,8 @@ struct AgentPetsCLI {
             try await set(Array(arguments.dropFirst()))
         case "remove":
             try await remove(Array(arguments.dropFirst()))
+        case "run":
+            return try await runCommand(Array(arguments.dropFirst()))
         case "lineup":
             try await post(path: "/v1/layout/lineup", body: LineupRequest(edge: .right, spacing: 12))
             print("lined up pets")
@@ -43,6 +45,7 @@ struct AgentPetsCLI {
         default:
             throw CLIError.usage(Self.usage)
         }
+        return 0
     }
 
     private func spawn(_ args: [String]) async throws {
@@ -50,8 +53,15 @@ struct AgentPetsCLI {
         let id = value(after: "--id", in: args)
         let projectPath = value(after: "--project", in: args)
         let stateValue = value(after: "--state", in: args)
+        let appearanceId = value(after: "--appearance", in: args)
         let state = try stateValue.map(parseState)
-        let request = SpawnPetRequest(id: id, name: name, projectPath: projectPath, state: state)
+        let request = SpawnPetRequest(
+            id: id,
+            name: name,
+            projectPath: projectPath,
+            state: state,
+            appearanceId: appearanceId
+        )
         let pet: PetSession = try await post(path: "/v1/pets", body: request)
         print("\(pet.id)\t\(pet.state.rawValue)\t\(pet.name)")
     }
@@ -75,6 +85,37 @@ struct AgentPetsCLI {
         let id = try escapedPathComponent(rawId)
         try await delete(path: "/v1/pets/\(id)")
         print("removed \(rawId)")
+    }
+
+    private func runCommand(_ args: [String]) async throws -> Int32 {
+        let command: AgentPetsRunCommand
+        do {
+            command = try AgentPetsRunCommand.parse(args)
+        } catch let error as AgentPetsRunCommandError {
+            throw CLIError.usage(error.description)
+        }
+
+        let spawnRequest = SpawnPetRequest(
+            id: command.id,
+            name: command.name,
+            projectPath: command.projectPath,
+            state: .coding
+        )
+        let pet: PetSession = try await post(path: "/v1/pets", body: spawnRequest)
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: command.launchExecutablePath)
+        process.arguments = command.launchArguments
+        process.standardOutput = FileHandle.standardOutput
+        process.standardError = FileHandle.standardError
+        try process.run()
+        process.waitUntilExit()
+
+        let exitCode = process.terminationStatus
+        let update = AgentPetsRunExitMapping.update(forExitCode: exitCode)
+        let petID = try escapedPathComponent(pet.id)
+        _ = try? await post(path: "/v1/pets/\(petID)/state", body: update) as PetSession
+        return exitCode
     }
 
     private func parseState(_ raw: String) throws -> AgentPetState {
@@ -164,9 +205,10 @@ struct AgentPetsCLI {
 
     static let usage = """
     usage:
-      agent-pets spawn [--id id] [--name name] [--project path] [--state state]
+      agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id]
       agent-pets set <id> <state> [--message text]
       agent-pets remove <id>
+      agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]
       agent-pets lineup
       agent-pets demo
       agent-pets list
@@ -185,7 +227,8 @@ private extension URLError {
 }
 
 do {
-    try await AgentPetsCLI().run(arguments: Array(CommandLine.arguments.dropFirst()))
+    let exitCode = try await AgentPetsCLI().run(arguments: Array(CommandLine.arguments.dropFirst()))
+    exit(exitCode)
 } catch {
     FileHandle.standardError.write(Data("\(error)\n".utf8))
     exit(1)

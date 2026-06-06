@@ -14,3 +14,7 @@ Fallback MVP asset:
 - Source: https://opengameart.org/content/cat-dog-free-sprites
 - Direct download: https://opengameart.org/sites/default/files/CatnDog.zip
 - License: CC0
+
+## Phase 5 dog appearance
+
+The `agent-dog` appearance pack uses `png/dog/Idle (1).png` from the local `Resources/Pets/downloads/CatnDog.zip` CC0 asset archive.

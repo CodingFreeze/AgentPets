@@ -11,6 +11,19 @@ public struct PetPosition: Codable, Equatable, Sendable {
 }
 
 public struct PetSession: Codable, Identifiable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case projectPath
+        case state
+        case createdAt
+        case updatedAt
+        case lastMessage
+        case colorIndex
+        case position
+        case appearanceId
+    }
+
     public var id: String
     public var name: String
     public var projectPath: String?
@@ -20,6 +33,7 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
     public var lastMessage: String?
     public var colorIndex: Int
     public var position: PetPosition?
+    public var appearanceId: String
 
     public init(
         id: String,
@@ -30,7 +44,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         updatedAt: Date = Date(),
         lastMessage: String? = nil,
         colorIndex: Int = 0,
-        position: PetPosition? = nil
+        position: PetPosition? = nil,
+        appearanceId: String = PetAppearance.defaultId
     ) {
         self.id = id
         self.name = name
@@ -41,6 +56,35 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         self.lastMessage = lastMessage
         self.colorIndex = colorIndex
         self.position = position
+        self.appearanceId = appearanceId
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        projectPath = try container.decodeIfPresent(String.self, forKey: .projectPath)
+        state = try container.decode(AgentPetState.self, forKey: .state)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        lastMessage = try container.decodeIfPresent(String.self, forKey: .lastMessage)
+        colorIndex = try container.decodeIfPresent(Int.self, forKey: .colorIndex) ?? 0
+        position = try container.decodeIfPresent(PetPosition.self, forKey: .position)
+        appearanceId = try container.decodeIfPresent(String.self, forKey: .appearanceId) ?? PetAppearance.defaultId
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encodeIfPresent(projectPath, forKey: .projectPath)
+        try container.encode(state, forKey: .state)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encode(updatedAt, forKey: .updatedAt)
+        try container.encodeIfPresent(lastMessage, forKey: .lastMessage)
+        try container.encode(colorIndex, forKey: .colorIndex)
+        try container.encodeIfPresent(position, forKey: .position)
+        try container.encode(appearanceId, forKey: .appearanceId)
     }
 
     public static func == (lhs: PetSession, rhs: PetSession) -> Bool {
@@ -52,7 +96,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
             lhs.updatedAt.isNearlyEqual(to: rhs.updatedAt) &&
             lhs.lastMessage == rhs.lastMessage &&
             lhs.colorIndex == rhs.colorIndex &&
-            lhs.position == rhs.position
+            lhs.position == rhs.position &&
+            lhs.appearanceId == rhs.appearanceId
     }
 }
 

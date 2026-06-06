@@ -3,7 +3,7 @@ import AgentPetsCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let store = SessionStore()
+    let store = SessionStore(positionStore: JSONPetPositionStore.applicationSupportStore())
     let audioManager = AudioManager()
     private var server: LocalStatusServer?
     private var panelManager: PetPanelManager?

@@ -89,7 +89,8 @@ final class LocalStatusServer {
                     id: body.id ?? UUID().uuidString,
                     name: body.name,
                     projectPath: body.projectPath,
-                    initialState: body.state ?? .idle
+                    initialState: body.state ?? .idle,
+                    appearanceId: body.appearanceId ?? PetAppearance.defaultId
                 )
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
