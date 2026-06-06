@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var server: LocalStatusServer?
     private var panelManager: PetPanelManager?
     private var simulator: FakeSessionSimulator?
+    private var longRunningMonitor: LongRunningMonitor?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -17,6 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let panelManager = PetPanelManager(store: store)
         self.panelManager = panelManager
         self.simulator = FakeSessionSimulator(store: store)
+
+        let longRunningMonitor = LongRunningMonitor(store: store)
+        longRunningMonitor.start()
+        self.longRunningMonitor = longRunningMonitor
 
         let server = LocalStatusServer(store: store, audioManager: audioManager)
         do {
@@ -61,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observers.forEach(NotificationCenter.default.removeObserver)
         simulator?.stop()
         server?.stop()
+        longRunningMonitor?.stop()
     }
 
     func runDemo() {

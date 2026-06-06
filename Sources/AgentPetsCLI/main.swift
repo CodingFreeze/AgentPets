@@ -131,11 +131,14 @@ struct AgentPetsCLI {
             throw CLIError.usage(error.description)
         }
 
+        // `command.coarse` affects only hook-driven state mapping, not the wrapper's fixed coding→done/error lifecycle.
         let spawnRequest = SpawnPetRequest(
             id: command.id,
             name: command.name,
             projectPath: command.projectPath,
-            state: .coding
+            state: .coding,
+            appearanceId: command.appearanceId,
+            tool: command.tool
         )
         let pet: PetSession = try await post(path: "/v1/pets", body: spawnRequest)
 
@@ -362,7 +365,7 @@ struct AgentPetsCLI {
       agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id]
       agent-pets set <id> <state> [--message text]
       agent-pets remove <id>
-      agent-pets run [--id id] [--name name] [--project path] -- <command> [args...]
+      agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]
       agent-pets lineup [--edge right|left|top|bottom] [--spacing points]
       agent-pets demo
       agent-pets list
