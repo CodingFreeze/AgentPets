@@ -103,6 +103,112 @@ pkill -x AgentPets
 
 Watch for: sprite frames visibly cycle per state, cat vs dog differ, and the `error` transition plays one quiet sound. These are human-visual checks the headless CLI cannot assert.
 
+## M2 Claude Hooks + Config (complete — branch: feature/m2-claude-hooks)
+
+### Installing Hooks
+
+```bash
+# Global (writes ~/.claude/settings.json):
+agent-pets install-hooks
+
+# Project-scoped (writes .claude/settings.json under cwd):
+agent-pets install-hooks --project
+
+# Preview without writing:
+agent-pets install-hooks --dry-run
+
+# Remove:
+agent-pets uninstall-hooks
+agent-pets uninstall-hooks --project
+```
+
+This installs one `agent-pets hook` command entry under each of 7 Claude Code hook events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop`, `SessionEnd`. Existing user hooks are preserved; install is idempotent; uninstall removes only AgentPets entries. A `.agentpets.bak` backup of the previous settings file is kept alongside the new one.
+
+### Config File Locations
+
+Global config: `~/Library/Application Support/AgentPets/config.json`
+
+Project config: `.agentpets.json` in the project root (or any parent directory — the loader walks up to the filesystem root).
+
+Example global `config.json`:
+
+```json
+{
+  "defaultAppearance": "agent-cat",
+  "defaultStateDepth": "rich",
+  "sound": true,
+  "doneLingerSeconds": 3.0,
+  "longRunningThresholdSeconds": 45,
+  "toolDefaults": {
+    "codex": {
+      "appearance": "agent-dog",
+      "stateDepth": "rich"
+    }
+  }
+}
+```
+
+Example project `.agentpets.json`:
+
+```json
+{
+  "appearance": "agent-dog",
+  "stateDepth": "coarse",
+  "sound": false
+}
+```
+
+Precedence (high to low): explicit env override > project `.agentpets.json` > global `config.json` > tool built-in default > built-in fallback (`agent-cat`, `rich`, sound `true`).
+
+### Environment Variable Overrides
+
+These override every config layer for the current hook invocation:
+
+| Variable | Values | Effect |
+|---|---|---|
+| `AGENTPETS_APPEARANCE` | `agent-cat` / `agent-dog` | Override pet appearance |
+| `AGENTPETS_STATE_DEPTH` | `rich` / `coarse` | Override state depth (coarse collapses `researching` to `coding`) |
+| `AGENTPETS_TOOL` | `claude-code` / `codex` | Identify which agent is driving |
+| `AGENTPETS_SOUND` | `1` / `true` / `0` / `false` | Override sound enabled |
+
+### Hook Smoke Commands
+
+```bash
+./script/build_and_run.sh --verify
+
+S=hook-e2e
+printf '{"hook_event_name":"SessionStart","session_id":"%s","cwd":"%s"}' "$S" "$PWD" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # coding
+
+printf '{"hook_event_name":"PreToolUse","session_id":"%s","tool_name":"Grep"}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # researching
+
+printf '{"hook_event_name":"PreToolUse","session_id":"%s","tool_name":"Edit"}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # coding
+
+printf '{"hook_event_name":"Notification","session_id":"%s"}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # waiting_for_user
+
+printf '{"hook_event_name":"PostToolUse","session_id":"%s","tool_name":"Bash","tool_response":{"is_error":true}}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # blocked
+
+printf '{"hook_event_name":"Stop","session_id":"%s"}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # done
+
+printf '{"hook_event_name":"SessionEnd","session_id":"%s"}' "$S" | .build/debug/agent-pets hook
+.build/debug/agent-pets list   # (empty — session gone)
+
+pkill -x AgentPets || true
+```
+
+### Next: M3 Codex + MCP (gated)
+
+The next milestone is M3 Codex + MCP integration, defined in:
+
+`docs/superpowers/plans/2026-06-06-agent-pets-m3-codex-mcp.md`
+
+Do not start M3 until M2 is merged to `main`. M3 scope: Codex multi-tool rich hooks, MCP `set_status` endpoint.
+
 ## Resume Checklist
 
 1. Read this file and `docs/superpowers/agent-pets-progress-tracker.md`.
