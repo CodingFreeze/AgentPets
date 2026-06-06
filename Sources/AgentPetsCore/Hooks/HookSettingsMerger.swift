@@ -6,6 +6,17 @@ public enum HookSettingsMerger {
         "PostToolUse", "Notification", "Stop", "SessionEnd"
     ]
 
+    /// True for any command that is an `agent-pets hook` invocation, regardless of the
+    /// absolute path it was installed from. Lets uninstall remove a hook installed by a
+    /// differently-located binary (a stable marker, not an exact-string match).
+    public static func isAgentPetsHookCommand(_ command: String) -> Bool {
+        let trimmed = command.trimmingCharacters(in: .whitespaces)
+        guard trimmed.hasSuffix(" hook") else { return false }
+        let pathPart = String(trimmed.dropLast(" hook".count)).trimmingCharacters(in: .whitespaces)
+        guard !pathPart.isEmpty else { return false }
+        return (pathPart as NSString).lastPathComponent == "agent-pets"
+    }
+
     public static func install(into settings: [String: Any], command: String) -> [String: Any] {
         var settings = settings
         var hooks = settings["hooks"] as? [String: Any] ?? [:]
@@ -18,7 +29,12 @@ public enum HookSettingsMerger {
                 continue
             }
             var entries = hooks[event] as? [[String: Any]] ?? []
-            if !containsCommand(entries, command: command) {
+            // Use marker-based detection so installing from a different path doesn't add
+            // a second agent-pets hook. If an old-path agent-pets hook is already present
+            // we leave it untouched (idempotent across path changes); the next uninstall
+            // cycle will cleanly remove it by marker. This is the simplest safe choice —
+            // we never mutate what the user may have edited.
+            if !containsAgentPetsHook(entries) {
                 entries.append(["hooks": [["type": "command", "command": command]]])
             }
             hooks[event] = entries
@@ -36,7 +52,9 @@ public enum HookSettingsMerger {
             guard var entries = hooks[event] as? [[String: Any]] else { continue }
             entries = entries.compactMap { entry -> [String: Any]? in
                 guard var inner = entry["hooks"] as? [[String: Any]] else { return entry }
-                inner.removeAll { ($0["command"] as? String) == command }
+                // Remove by marker (not exact string) so a hook installed from a different
+                // binary path is still cleaned up on uninstall.
+                inner.removeAll { ($0["command"] as? String).map(isAgentPetsHookCommand) ?? false }
                 if inner.isEmpty { return nil } // drop now-empty matcher entries
                 var entry = entry
                 entry["hooks"] = inner
@@ -57,9 +75,13 @@ public enum HookSettingsMerger {
         return settings
     }
 
-    private static func containsCommand(_ entries: [[String: Any]], command: String) -> Bool {
+    /// Returns true if any entry in the array already contains an agent-pets hook command
+    /// (by marker, not exact path match).
+    private static func containsAgentPetsHook(_ entries: [[String: Any]]) -> Bool {
         entries.contains { entry in
-            (entry["hooks"] as? [[String: Any]])?.contains { ($0["command"] as? String) == command } ?? false
+            (entry["hooks"] as? [[String: Any]])?.contains {
+                ($0["command"] as? String).map(isAgentPetsHookCommand) ?? false
+            } ?? false
         }
     }
 }
