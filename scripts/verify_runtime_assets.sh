@@ -28,13 +28,23 @@ done
 
 /usr/bin/python3 - <<'PY'
 import json
+import struct
 from pathlib import Path
+
+def png_pixel_width(path):
+    # Read the width field from the PNG IHDR chunk (bytes 16-20).
+    with open(path, "rb") as handle:
+        header = handle.read(24)
+    assert header[:8] == b"\x89PNG\r\n\x1a\n", f"not a PNG: {path}"
+    return struct.unpack(">I", header[16:20])[0]
 
 root = Path.cwd()
 for appearance in ("agent-cat", "agent-dog"):
-    manifest_path = root / "Sources" / "AgentPets" / "Resources" / "Pets" / appearance / "manifest.json"
+    appearance_dir = root / "Sources" / "AgentPets" / "Resources" / "Pets" / appearance
+    manifest_path = appearance_dir / "manifest.json"
     data = json.loads(manifest_path.read_text())
-    assert data["frameWidth"] == 128, manifest_path
+    frame_width = data["frameWidth"]
+    assert frame_width == 128, manifest_path
     assert data["frameHeight"] == 128, manifest_path
     assert set(data["clips"]) == {
         "idle", "coding", "researching", "waiting_for_user",
@@ -43,6 +53,16 @@ for appearance in ("agent-cat", "agent-dog"):
     assert data["clips"]["idle"]["frames"] > 1, manifest_path
     assert data["clips"]["coding"]["frames"] > 1, manifest_path
     assert data["clips"]["waiting_for_user"]["frames"] > 1, manifest_path
+
+    # Every clip's strip must be exactly frames * frameWidth pixels wide, so a
+    # future strip regen that drifts from its declared frame count is caught.
+    for clip_name, clip in data["clips"].items():
+        strip = appearance_dir / clip["file"]
+        actual = png_pixel_width(strip)
+        expected = clip["frames"] * frame_width
+        assert actual == expected, (
+            f"{strip}: width {actual} != frames {clip['frames']} x {frame_width} = {expected}"
+        )
 
 sounds = json.loads((root / "Sources" / "AgentPets" / "Resources" / "Sounds" / "sounds.json").read_text())
 assert sounds["volume"] <= 0.2, sounds

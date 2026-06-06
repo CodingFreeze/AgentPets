@@ -84,7 +84,24 @@ Last verified results in this session:
 - Source download folders may still exist locally as ignored files; they should not be packaged into `dist/AgentPets.app`.
 - `agent-pets run` returns the child process exit status. A failed final API update is reported as a warning so the child status is preserved.
 - `./script/build_and_run.sh --verify` leaves the app running for CLI smoke. Stop it with `pkill -x AgentPets` after testing if needed.
-- `--verify` wait_for_api polls for 5 seconds (50 × 0.1 s); on a slow LaunchServices startup the poll can expire before the port binds. The app does start and the API does listen — check with `lsof -nP -iTCP:47771 -sTCP:LISTEN` if the script exits 1.
+- `--verify` `wait_for_api` now polls for 15 seconds (150 × 0.1 s) to absorb cold-start latency before the port binds; the prior 5 s window caused false-negative exit 1 even when the app was healthy. If it still times out, the app may still be up — check `lsof -nP -iTCP:47771 -sTCP:LISTEN`.
+
+## M1 Animation/Sound Smoke (run interactively to confirm visuals)
+
+```bash
+./script/build_and_run.sh --verify
+.build/debug/agent-pets spawn --id anim-cat --name AnimCat --state idle --appearance agent-cat
+.build/debug/agent-pets spawn --id anim-dog --name AnimDog --state coding --appearance agent-dog
+.build/debug/agent-pets set anim-cat coding --message "coding"
+.build/debug/agent-pets set anim-cat waiting_for_user --message "needs input"
+.build/debug/agent-pets set anim-cat done --message "complete"
+.build/debug/agent-pets set anim-dog error --message "failed"   # plays one quiet error.aiff
+.build/debug/agent-pets remove anim-cat
+.build/debug/agent-pets remove anim-dog
+pkill -x AgentPets
+```
+
+Watch for: sprite frames visibly cycle per state, cat vs dog differ, and the `error` transition plays one quiet sound. These are human-visual checks the headless CLI cannot assert.
 
 ## Resume Checklist
 

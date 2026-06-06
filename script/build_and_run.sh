@@ -66,7 +66,10 @@ open_app() {
 }
 
 wait_for_api() {
-  for _ in {1..50}; do
+  # Poll up to 15s (150 x 0.1s). A freshly `open -n`'d .app on cold start
+  # (Gatekeeper, dyld, SwiftUI window setup) can take well over 5s to bind the
+  # local API port even though the app is healthy.
+  for _ in {1..150}; do
     if lsof -nP -iTCP:47771 -sTCP:LISTEN >/dev/null 2>&1; then
       return 0
     fi

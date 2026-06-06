@@ -13,7 +13,7 @@ final class AudioManager {
     private let dateProvider: () -> Date
 
     init(dateProvider: @escaping () -> Date = Date.init) {
-        self.manifest = SoundManifest.load() ?? SoundManifest(volume: 0.25, events: [:])
+        self.manifest = SoundManifest.load() ?? SoundManifest(volume: 0.16, events: [:])
         self.dateProvider = dateProvider
     }
 
