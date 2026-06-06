@@ -35,6 +35,14 @@ public struct UpdatePetStateRequest: Codable, Equatable, Sendable {
     }
 }
 
+public struct UpdatePetAppearanceRequest: Codable, Equatable, Sendable {
+    public var appearanceId: String
+
+    public init(appearanceId: String) {
+        self.appearanceId = appearanceId
+    }
+}
+
 public struct PetsListResponse: Codable, Equatable, Sendable {
     public var pets: [PetSession]
 

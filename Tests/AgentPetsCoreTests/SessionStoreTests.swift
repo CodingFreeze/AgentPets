@@ -59,4 +59,25 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(store.sessions[0].name, "Second")
         XCTAssertEqual(store.sessions[0].state, .coding)
     }
+
+    func testUpdateAppearanceUpdatesAppearanceIdAndReturnsSession() {
+        let store = SessionStore(dateProvider: {
+            Date(timeIntervalSince1970: 200)
+        })
+        _ = store.spawn(id: "pet-a", name: "Alpha", initialState: .idle, appearanceId: "agent-cat")
+
+        let updated = store.updateAppearance(id: "pet-a", appearanceId: "agent-dog")
+
+        XCTAssertNotNil(updated)
+        XCTAssertEqual(updated?.appearanceId, "agent-dog")
+        XCTAssertEqual(store.session(id: "pet-a")?.appearanceId, "agent-dog")
+    }
+
+    func testUpdateAppearanceReturnsNilForUnknownId() {
+        let store = SessionStore()
+
+        let result = store.updateAppearance(id: "does-not-exist", appearanceId: "agent-dog")
+
+        XCTAssertNil(result)
+    }
 }

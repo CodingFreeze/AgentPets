@@ -63,6 +63,15 @@ public final class SessionStore {
     }
 
     @discardableResult
+    public func updateAppearance(id: String, appearanceId: String) -> PetSession? {
+        guard var session = sessionsById[id] else { return nil }
+        session.appearanceId = appearanceId
+        session.updatedAt = dateProvider()
+        sessionsById[id] = session
+        return session
+    }
+
+    @discardableResult
     public func updatePosition(id: String, position: PetPosition, persist: Bool = true) -> PetSession? {
         guard var session = sessionsById[id] else { return nil }
         session.position = position
