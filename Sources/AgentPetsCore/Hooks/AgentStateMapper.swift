@@ -23,7 +23,9 @@ public enum AgentStateMapper {
             return .setState(.coding) // editing tools + unknown tools
         case "PostToolUse":
             return event.success == false ? .setState(.blocked) : .ignore
-        case "Notification":
+        case "Notification", "PermissionRequest":
+            // "Notification" = Claude Code; "PermissionRequest" = Codex. Both signal the
+            // agent is paused awaiting the user. Codex hooks reuse Claude's payload schema.
             return .setState(.waitingForUser)
         case "Stop":
             return .setState(.done)

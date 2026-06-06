@@ -42,6 +42,16 @@ final class AgentStateMapperTests: XCTestCase {
         XCTAssertEqual(AgentStateMapper.outcome(for: event("Notification"), depth: .rich), .setState(.waitingForUser))
     }
 
+    // Codex emits PermissionRequest where Claude Code emits Notification; both mean
+    // the agent is paused awaiting the user. (Codex hooks share Claude's payload schema.)
+    func testPermissionRequestWaiting() {
+        XCTAssertEqual(AgentStateMapper.outcome(for: event("PermissionRequest"), depth: .rich), .setState(.waitingForUser))
+    }
+
+    func testCoarseKeepsPermissionRequestWaiting() {
+        XCTAssertEqual(AgentStateMapper.outcome(for: event("PermissionRequest"), depth: .coarse), .setState(.waitingForUser))
+    }
+
     func testStopDone() {
         XCTAssertEqual(AgentStateMapper.outcome(for: event("Stop"), depth: .rich), .setState(.done))
     }
