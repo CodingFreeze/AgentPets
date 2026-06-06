@@ -228,14 +228,14 @@ struct AgentPetsCLI {
             // entry is a harmless lookup miss, so this is fine even if the POST didn't land.
             guard let id = try? escapedPathComponent(sessionId) else { return }
             await postEmptyQuietly(path: "/v1/pets/\(id)/end")
-            if let cwd = event.cwd { registry.unregister(cwd: cwd) }
+            if let cwd = event.cwd { registry.unregister(cwd: cwd, petId: sessionId) }
         case .remove:
             // Defensive: no current hook event maps to .remove (SessionEnd → .end), but if a
             // future event does, delete the pet and clear its registry entry so a stale cwd
             // lookup can't leak into the next session in the same directory.
             guard let id = try? escapedPathComponent(sessionId) else { return }
             await deleteQuietly(path: "/v1/pets/\(id)")
-            if let cwd = event.cwd { registry.unregister(cwd: cwd) }
+            if let cwd = event.cwd { registry.unregister(cwd: cwd, petId: sessionId) }
         case .ignore:
             break
         }

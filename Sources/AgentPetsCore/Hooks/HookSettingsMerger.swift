@@ -103,14 +103,4 @@ public enum HookSettingsMerger {
         }
         return settings
     }
-
-    /// Returns true if any entry in the array already contains an agent-pets hook command
-    /// (by marker, not exact path match).
-    private static func containsAgentPetsHook(_ entries: [[String: Any]]) -> Bool {
-        entries.contains { entry in
-            (entry["hooks"] as? [[String: Any]])?.contains {
-                ($0["command"] as? String).map(isAgentPetsHookCommand) ?? false
-            } ?? false
-        }
-    }
 }

@@ -27,7 +27,13 @@ public struct SessionRegistry {
         try? data.write(to: fileURL(forCwd: cwd), options: .atomic)
     }
 
-    public func unregister(cwd: String) {
+    /// Removes the registry entry for `cwd`. When `petId` is given, the entry is removed only
+    /// if it still belongs to that pet — so when two sessions run in the same directory, the
+    /// first to end can't delete the survivor's registration. Passing nil removes unconditionally.
+    public func unregister(cwd: String, petId: String? = nil) {
+        if let petId, let current = self.petId(forCwd: cwd), current != petId {
+            return // a newer session owns this cwd; leave its entry intact
+        }
         try? fileManager.removeItem(at: fileURL(forCwd: cwd))
     }
 

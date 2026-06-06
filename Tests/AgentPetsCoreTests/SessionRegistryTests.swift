@@ -52,4 +52,20 @@ final class SessionRegistryTests: XCTestCase {
         registry.register(petId: "pet-sym", cwd: link.path)
         XCTAssertEqual(registry.petId(forCwd: real.path), "pet-sym")
     }
+
+    func testUnregisterWithMismatchedPetIdKeepsEntry() {
+        // Two sessions in the same cwd: the first to end must not delete the survivor's entry.
+        let registry = SessionRegistry(directory: root)
+        registry.register(petId: "first", cwd: "/p")
+        registry.register(petId: "second", cwd: "/p") // second now owns /p
+        registry.unregister(cwd: "/p", petId: "first") // first ends; should be a no-op
+        XCTAssertEqual(registry.petId(forCwd: "/p"), "second")
+    }
+
+    func testUnregisterWithMatchingPetIdRemoves() {
+        let registry = SessionRegistry(directory: root)
+        registry.register(petId: "only", cwd: "/p")
+        registry.unregister(cwd: "/p", petId: "only")
+        XCTAssertNil(registry.petId(forCwd: "/p"))
+    }
 }
