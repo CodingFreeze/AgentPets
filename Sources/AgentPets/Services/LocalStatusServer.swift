@@ -239,14 +239,13 @@ private struct HTTPResponse {
         default: statusText = "OK"
         }
 
-        let header = """
-        HTTP/1.1 \(status) \(statusText)\r
-        Content-Type: application/json\r
-        Content-Length: \(rawBody.count)\r
-        Connection: close\r
-        \r
-
-        """
+        var header = "HTTP/1.1 \(status) \(statusText)\r\n"
+        if !rawBody.isEmpty {
+            header += "Content-Type: application/json\r\n"
+        }
+        header += "Content-Length: \(rawBody.count)\r\n"
+        header += "Connection: close\r\n"
+        header += "\r\n"
         return Data(header.utf8) + rawBody
     }
 }

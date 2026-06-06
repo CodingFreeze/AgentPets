@@ -217,21 +217,21 @@ struct AgentPetsCLI {
                 id: sessionId, name: name, projectPath: event.cwd,
                 state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
             )
-            _ = try? await postQuietly(path: "/v1/pets", body: request)
+            await postQuietly(path: "/v1/pets", body: request)
             if let cwd = event.cwd { registry.register(petId: sessionId, cwd: cwd) }
         case .setState(let state):
             guard let id = try? escapedPathComponent(sessionId) else { return }
-            _ = try? await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
+            await postQuietly(path: "/v1/pets/\(id)/state", body: UpdatePetStateRequest(state: state, message: event.toolName))
         case .end:
             // SessionEnd: mark the pet `done` + ended; the app auto-removes it after the
             // configured linger window. We unregister from the cache immediately — a stale
             // entry is a harmless lookup miss, so this is fine even if the POST didn't land.
             guard let id = try? escapedPathComponent(sessionId) else { return }
-            try? await postEmptyQuietly(path: "/v1/pets/\(id)/end")
+            await postEmptyQuietly(path: "/v1/pets/\(id)/end")
             if let cwd = event.cwd { registry.unregister(cwd: cwd) }
         case .remove:
             guard let id = try? escapedPathComponent(sessionId) else { return }
-            try? await deleteQuietly(path: "/v1/pets/\(id)")
+            await deleteQuietly(path: "/v1/pets/\(id)")
         case .ignore:
             break
         }
@@ -247,22 +247,23 @@ struct AgentPetsCLI {
     }
 
     /// POST with a short timeout that swallows connection failures (app not running).
-    private func postQuietly<T: Encodable>(path: String, body: T) async throws {
+    private func postQuietly<T: Encodable>(path: String, body: T) async {
         var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONCoding.encoder.encode(body)
+        guard let httpBody = try? JSONCoding.encoder.encode(body) else { return }
+        request.httpBody = httpBody
         _ = try? await URLSession.shared.data(for: request)
     }
 
-    private func deleteQuietly(path: String) async throws {
+    private func deleteQuietly(path: String) async {
         var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
         request.httpMethod = "DELETE"
         _ = try? await URLSession.shared.data(for: request)
     }
 
     /// POST with no body and a short timeout that swallows connection failures.
-    private func postEmptyQuietly(path: String) async throws {
+    private func postEmptyQuietly(path: String) async {
         var request = URLRequest(url: url(path: path), timeoutInterval: 1.5)
         request.httpMethod = "POST"
         _ = try? await URLSession.shared.data(for: request)
