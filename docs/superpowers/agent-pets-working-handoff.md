@@ -80,10 +80,11 @@ Last verified results in this session:
 ## Known Caveats
 
 - Multi-monitor placement still uses app/screen heuristics. The current fix validates restored coordinates and snaps against the panel's screen, but it does not infer the user's terminal display.
-- The committed cat/dog PNGs are static fallback frames from CC0 CatnDog, not true multi-frame sheets.
+- The committed cat/dog sprite strips (`idle`, `walk`, `run`, `jump`, `slide`, `hurt`) are wired through the animation manifests and will cycle frames in the live app. True visual animation and sound confirmation (frame cycling visible on screen, `error.aiff` audible on the `error` state) requires a human running the app interactively — the headless CLI smoke cannot observe these.
 - Source download folders may still exist locally as ignored files; they should not be packaged into `dist/AgentPets.app`.
 - `agent-pets run` returns the child process exit status. A failed final API update is reported as a warning so the child status is preserved.
 - `./script/build_and_run.sh --verify` leaves the app running for CLI smoke. Stop it with `pkill -x AgentPets` after testing if needed.
+- `--verify` wait_for_api polls for 5 seconds (50 × 0.1 s); on a slow LaunchServices startup the poll can expire before the port binds. The app does start and the API does listen — check with `lsof -nP -iTCP:47771 -sTCP:LISTEN` if the script exits 1.
 
 ## Resume Checklist
 

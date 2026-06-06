@@ -112,3 +112,90 @@ These items require visual confirmation in the running macOS overlay:
 - Add periodic long-running stretch reactions while the state persists.
 - Consider validating unknown `appearanceId` values at spawn time once the appearance catalog is stable.
 - Consider multi-monitor-aware snapping; current behavior follows the existing `NSScreen.main` pattern.
+
+## M1 Animation/Sound Polish Verification (2026-06-06)
+
+Branch: `feature/m1-animation-sound-polish`
+
+### git diff --check
+
+Exit 0. No whitespace errors.
+
+### swift test
+
+```
+Executed 87 tests, with 0 failures (0 unexpected) in 0.013 seconds
+Test Suite 'All tests' passed
+```
+
+87 XCTest tests, 0 failures.
+
+### verify_runtime_assets.sh
+
+```
+runtime assets verified
+```
+
+Exit 0.
+
+### build_and_run.sh --verify
+
+Build succeeded. App staged to `dist/AgentPets.app` and launched via `open -n`. The `wait_for_api` polling loop (50 × 0.1 s = 5 s) exited 1 on this run due to a slow LaunchServices startup; however, a subsequent check confirmed:
+
+```
+AgentPets  68586  LISTEN  127.0.0.1:47771
+```
+
+The app was running and the API was listening. Assessed as a startup-timing issue only, not a structural failure.
+
+### CLI State-Cycle Smoke
+
+```
+spawn anim-cat idle agent-cat  →  anim-cat  idle    AnimCat
+spawn anim-dog coding agent-dog →  anim-dog  coding  AnimDog
+set anim-cat coding             →  anim-cat  coding  AnimCat
+set anim-cat waiting_for_user   →  anim-cat  waiting_for_user  AnimCat
+set anim-cat done               →  anim-cat  done    AnimCat
+set anim-dog error              →  anim-dog  error   AnimDog
+```
+
+`list` output:
+
+```
+anim-cat	done	AnimCat
+anim-dog	error	AnimDog
+```
+
+Both pets present; `anim-cat` is `done`, `anim-dog` is `error`. All state transitions succeeded, including the new `error` state path.
+
+### Screenshot
+
+`screencapture -x /tmp/agentpets-m1-anim.png` returned exit 1 (`could not create image from display`). The headless agent environment has no display access. Screenshot evidence is not available from this run. Manual visual confirmation is required.
+
+**Manual visual caveat:** True animation frame cycling (sprite strip playback) and sound playback on state transitions can only be confirmed by a human running the app interactively. The automated smoke above exercises the CLI/API path and confirms state transitions reach the app; it cannot confirm that the `AnimatedSpriteView` visibly cycles frames or that `error.aiff` plays audibly.
+
+### Bundle Resource Audit
+
+```
+find dist/AgentPets.app/.../AgentPets_AgentPets.bundle -path '*downloads*' -type f | wc -l
+0
+```
+
+Downloads files in bundle: **0**.
+
+```
+du -sh dist/AgentPets.app/Contents/Resources/AgentPets_AgentPets.bundle
+1.1M
+```
+
+Bundle size: **1.1M** (up from 220K at the full-experience baseline; the increase is the committed sprite strip PNGs for `agent-cat` and `agent-dog` — `idle`, `walk`, `run`, `jump`, `slide`, `hurt` — plus two `manifest.json` files and the new `error.aiff`).
+
+Bundle contents confirmed:
+
+```
+agent-cat/  hurt.png idle.png jump.png manifest.json run.png slide.png walk.png
+agent-dog/  hurt.png idle.png jump.png manifest.json run.png slide.png walk.png
+attention.aiff  done.aiff  error.aiff  sounds.json
+```
+
+No raw download caches present.

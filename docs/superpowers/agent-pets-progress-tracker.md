@@ -24,7 +24,7 @@ Plan the next animation/audio polish milestone and the later complete pet experi
 | Docs/handoff | Complete | Tracker and handoff docs exist; verification details are recorded here. |
 | Animation/audio polish planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`; scope is sprite strips, manifests, quiet error sound, and verification. |
 | Complete pet experience planning | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`; execute only after animation/audio polish is verified. |
-| Animation/audio polish | In progress | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`; scope is sprite strips, manifests, quiet error sound, and verification. |
+| Animation/audio polish | Complete | Tests pass (87/0), assets verified, bundle clean at 1.1M; sprite strips (6 clips × 2 appearances), manifests wired, error.aiff at volume 0.16 confirmed in bundle; manual visual/sound confirmation remains a human check. |
 
 ## Review Findings Being Addressed
 
