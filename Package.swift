@@ -14,7 +14,8 @@ let package = Package(
     targets: [
         .target(
             name: "AgentPetsCore",
-            path: "Sources/AgentPetsCore"
+            path: "Sources/AgentPetsCore",
+            resources: [ .copy("Resources/roster.json") ]
         ),
         .executableTarget(
             name: "AgentPets",
