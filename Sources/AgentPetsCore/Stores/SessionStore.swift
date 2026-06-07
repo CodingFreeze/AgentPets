@@ -115,7 +115,10 @@ public final class SessionStore {
 
     private func mutate(_ id: String, _ block: (inout PetSession) -> Void) -> PetSession? {
         guard var s = sessionsById[id] else { return nil }
-        block(&s); s.updatedAt = dateProvider(); sessionsById[id] = s; return s
+        block(&s)
+        s.updatedAt = dateProvider()
+        sessionsById[id] = s
+        return s
     }
 
     @discardableResult
