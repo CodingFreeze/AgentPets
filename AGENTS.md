@@ -1,0 +1,78 @@
+# AGENTS.md — Agent Pets
+
+Entry point for AI coding agents (Codex et al.). Read this first, then the handoff +
+follow-ups docs linked at the bottom.
+
+## What this is
+
+A native macOS menu-bar app: animated pixel "pets" that sit on your screen and react to your
+coding agent's state (idle / coding / researching / waiting / done / blocked / error /
+long-running). Driven by Claude Code / Codex hooks, an HTTP API, an MCP server, and a CLI.
+SwiftPM + AppKit + SwiftUI, macOS 14+, **zero external dependencies**.
+
+## Build / run / test
+
+```bash
+swift build                         # build all targets
+swift test                          # 192 tests, 0 failures (the green baseline)
+./scripts/verify_runtime_assets.sh  # "runtime assets verified" + "verified 12 roster creatures"
+git diff --check                    # must be clean
+python3 scripts/test_slice_sprites.py   # sprite slicer self-test (needs Pillow)
+
+# Run the app for live testing. NOTE: ./script/build_and_run.sh --verify is FLAKY in
+# headless/asleep-display envs (the `open -n` bundle launch sometimes never binds the port).
+# The bare binary binds reliably:
+nohup .build/debug/AgentPets >/tmp/agentpets.log 2>&1 &
+#   poll: lsof -nP -iTCP:47771 -sTCP:LISTEN
+.build/debug/agent-pets spawn --id d1 --name Demo --state coding --appearance fox
+.build/debug/agent-pets remove d1 ; pkill -x AgentPets
+```
+
+The local HTTP API listens on `127.0.0.1:47771` (`GET/POST /v1/pets`, `.../state`,
+`.../appearance`, `.../end`, `DELETE /v1/pets/<id>`, `POST /v1/layout/lineup`, `/v1/demo`).
+
+## Targets
+
+- `AgentPetsCore` — pure logic (models, config resolution, stores, hooks, MCP planning). The only
+  unit-tested target (`Tests/AgentPetsCoreTests`, `@testable import AgentPetsCore`).
+- `AgentPets` — the macOS app (AppKit/SwiftUI overlay, dashboard, services). **Executable target —
+  NOT covered by the test target.** Verify app code with `swift build` + the runtime/screenshot
+  checks, not XCTest.
+- `AgentPetsCLI` (`agent-pets`) — CLI + hook driver.
+- `AgentPetsMCP` (`agent-pets-mcp`) — stdio MCP server (`set_status`, `set_pet`).
+
+## HARD INVARIANTS — do not regress
+
+- **Overlay rendering is fragile and hard-won.** Do NOT change `SpriteFrameView` windowing,
+  `PetPanelMetrics` (panel 128 > sprite 72), or `PetView` centering. Per-pet scale is a SwiftUI
+  `.scaleEffect` clamped to **0.7–1.6** (`SessionStore.scaleRange`). If you touch overlay
+  rendering: rebuild, spawn pets at scale extremes across done/waiting/error/coding, `screencapture
+  -x`, confirm full bodies / no clipping BEFORE committing.
+- **Sprite manifests are state-keyed and SQUARE.** Each `Resources/Pets/<id>/manifest.json` maps
+  all 8 `AgentPetState` raw values → `{file, frames, fps, loop}`; `frameWidth == frameHeight`
+  (`SpriteFrameView` windows square cells). `verify_runtime_assets.sh` enforces this.
+- **API stays back-compat.** `appearanceId` is a free string; unknown/legacy ids coerce to the
+  default via `PetAppearance.resolved(for:)`. New model fields decode-if-present with safe defaults.
+  Hook driver always exits 0.
+- **`SessionStore` is a plain class, not `ObservableObject`.** UI bridges via the
+  `.agentPetsStoreChanged` NotificationCenter signal (same path the HTTP API uses).
+- **Atomic conventional commits** ending with the trailer:
+  `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>` (swap to your own attribution as
+  appropriate). Keep `swift test` green per commit. Branch for feature work; do not commit to
+  `main` without intent.
+
+## Adding a pet sprite (the data-driven roster)
+
+Roster = `Sources/AgentPetsCore/Resources/roster.json` (metadata) + per-creature folders
+`Sources/AgentPets/Resources/Pets/<id>/`. To add one: download a CC0 source into `downloads/`
+(gitignored), write `scripts/sprite_recipes/<id>.json`, run
+`python3 scripts/slice_sprites.py scripts/sprite_recipes/<id>.json`, add a `.copy("Resources/Pets/<id>")`
+to `Package.swift`, add the `roster.json` entry + a `CREDITS.md` row, then `verify` + `swift test`.
+Full procedure + gotchas: `docs/superpowers/agent-pets-working-handoff.md` → "Pet Roster & Sprites".
+
+## Read next
+
+- `docs/superpowers/2026-06-07-codex-handoff.md` — full orientation + repo map for picking this up.
+- `docs/superpowers/2026-06-07-followups.md` — prioritized backlog + every known caveat.
+- `docs/superpowers/agent-pets-working-handoff.md` — running handoff (dashboard + roster details).
+- `docs/superpowers/agent-pets-progress-tracker.md` — milestone status.
