@@ -39,6 +39,7 @@ final class DashboardModel: ObservableObject {
     // setSound passes Bool? to match SessionStore.setSound(id:enabled:Bool?)
     func setSound(_ id: String, _ on: Bool) { store.setSound(id: id, enabled: on); changed() }
     func remove(_ id: String) { _ = store.remove(id: id); changed() }
+    func lineUp() { NotificationCenter.default.post(name: .agentPetsLineupRequested, object: LineupRequest()) }
     func spawn() {
         let p = store.spawn(
             name: "Pet",

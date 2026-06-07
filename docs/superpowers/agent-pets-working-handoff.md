@@ -30,8 +30,8 @@ Keep the native SwiftPM/AppKit/SwiftUI Agent Pets app runnable and scoped to the
 - No urgent coding scope remains after the finish pass.
 - Remaining owner-gated scope: app signing / bundle relocation decisions around the untracked
   `scripts/setup_codesign_cert.sh` helper.
-- Optional future scope: roster quality/expansion, PNG size reduction, dashboard "Line up" button,
-  and richer animations for idle-only creatures.
+- Optional future scope: roster quality/expansion, PNG size reduction, and richer animations for
+  idle-only creatures.
 - Current Ruflo ledger swarm: `swarm-1780727005179-eg1rqq`
 
 ## Current Fix Set
@@ -43,6 +43,8 @@ The Codex finish pass currently touches:
 - `Sources/AgentPets/Dashboard/DashboardModel.swift`
 - `Sources/AgentPets/Dashboard/DefaultsView.swift`
 - `Sources/AgentPets/Dashboard/PetDetailView.swift`
+- `Sources/AgentPets/Dashboard/PetSidebarView.swift`
+- `Sources/AgentPets/Dashboard/DashboardTheme.swift`
 - `Sources/AgentPets/Services/AudioManager.swift`
 - `Sources/AgentPets/Services/LocalStatusServer.swift`
 - `Sources/AgentPets/Views/AnimatedSpriteView.swift`
@@ -320,9 +322,9 @@ miniaturized window is restored on re-click.
 ### What it edits
 
 - **Per pet** (`PetDetailView`, sidebar selection): name (commits on Return, focus-loss, and
-  view teardown), appearance (cat/dog), tool (claude-code/codex), state (all `AgentPetState`),
-  **size** (slider over `SessionStore.scaleRange` 0.7–1.6), **per-pet sound** toggle. Remove
-  button; "Line up" is an intentional v1 no-op placeholder.
+  view teardown), roster appearance, tool (claude-code/codex), state (all `AgentPetState`),
+  **size** (slider over `SessionStore.scaleRange` 0.7–1.6), **per-pet sound** toggle, Line up,
+  and Remove.
 - **Defaults & rules** (`DefaultsView`): default appearance, state depth (rich/coarse), sound,
   rotate-appearances, long-running threshold (default 45s), done-linger (default 60s), per-tool
   default appearance (claude-code/codex). Writes `~/Library/Application Support/AgentPets/config.json`

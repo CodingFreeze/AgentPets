@@ -107,14 +107,11 @@ folder, recipe, roster, Package `.copy`).
 
 ## P3 — minor / cosmetic
 
-- **"Line up" button** in `PetDetailView` is an intentional v1 no-op placeholder (TODO) for a later
-  layout milestone.
 - **Scale control is now available to automation** via `POST /v1/pets/<id>/scale` and
   `agent-pets scale <id> <value>`, using the existing 0.7–1.6 clamp.
 - **Dead reaction branches** in `PetStageView.reaction(for:)` (`.coding/.researching/.longRunning`
   are unreachable behind the `isBusy` guard) — harmless, preview-only.
-- **`section(_:_:)` helper** is duplicated in `PetDetailView` and `DefaultsView` — extract to
-  `DashboardTheme.swift` if touched.
+- **Dashboard "Line up" button and duplicated section helper — RESOLVED 2026-06-07 polish pass.**
 - **`MCPToolPlanner`** passes the raw appearance string through; server-side `PetAppearance.resolved`
   coerces it — so MCP `set_pet` with a bad id silently becomes `fox` (by design).
 

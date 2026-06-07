@@ -31,6 +31,28 @@ enum DT {
     }
 }
 
+struct DashboardSection<Content: View>: View {
+    let title: String
+    let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased())
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 2)
+            Divider()
+            content
+        }
+    }
+}
+
 /// Category-grouped appearance picker, driven by PetRoster.
 struct AppearancePicker: View {
     let selection: String

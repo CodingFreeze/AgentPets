@@ -55,7 +55,7 @@ polish gaps while preserving the fragile overlay invariants.
 
 ```bash
 ./script/build_and_run.sh --verify
-.build/debug/agent-pets spawn --id smoke-fix --name SmokeFix --state coding --appearance agent-dog
+.build/debug/agent-pets spawn --id smoke-fix --name SmokeFix --state coding --appearance fox
 .build/debug/agent-pets scale smoke-fix 1.6
 .build/debug/agent-pets set smoke-fix done --message "fixed"
 .build/debug/agent-pets run --id smoke-run --name SmokeRun -- /bin/sh -c 'exit 3'

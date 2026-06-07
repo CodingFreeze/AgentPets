@@ -7,7 +7,7 @@ struct DefaultsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                section("Spawn defaults") {
+                DashboardSection("Spawn defaults") {
                     LabeledContent("Default appearance") {
                         AppearancePicker(selection: model.defaults.defaultAppearance ?? PetAppearance.defaultId) {
                             model.defaults.defaultAppearance = $0; model.saveDefaults()
@@ -27,7 +27,7 @@ struct DefaultsView: View {
                     }
                 }
 
-                section("Timing") {
+                DashboardSection("Timing") {
                     LabeledContent("Long-running threshold (s)") {
                         Stepper(value: intBind(\.longRunningThresholdSeconds, default: 45),
                                 in: 5...600, step: 5) {
@@ -44,7 +44,7 @@ struct DefaultsView: View {
                     }
                 }
 
-                section("Per-tool defaults") {
+                DashboardSection("Per-tool defaults") {
                     toolAppearanceRow("Claude Code", tool: "claude-code", fallback: AgentTool.claudeCode.defaultAppearanceId)
                     toolAppearanceRow("Codex", tool: "codex", fallback: AgentTool.codex.defaultAppearanceId)
                 }
@@ -90,17 +90,5 @@ struct DefaultsView: View {
 
     private func intValue(_ keyPath: WritableKeyPath<AgentPetsConfig, Double?>, default fallback: Int) -> Int {
         model.defaults[keyPath: keyPath].map { Int($0) } ?? fallback
-    }
-
-    // MARK: - Section helper (local copy of the PetDetailView pattern)
-
-    @ViewBuilder
-    private func section(_ t: String, @ViewBuilder _ c: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(t.uppercased()).font(.caption).fontWeight(.semibold)
-                .foregroundStyle(.secondary).padding(.bottom, 2)
-            Divider()
-            c()
-        }
     }
 }
