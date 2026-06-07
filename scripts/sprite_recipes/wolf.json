@@ -1,0 +1,39 @@
+{
+  "id": "wolf",
+  "displayName": "Wolf",
+  "category": "animal",
+  "icon": "\ud83d\udc3a",
+  "attribution": "oga-wild-animals",
+  "outputScale": 2,
+  "scale": 1,
+  "clips": {
+    "walk": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Wolf/Wolf_Walk.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Wolf/Wolf_Run.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "howl": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Wolf/Wolf_Howl.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "walk",
+    "coding": "run",
+    "researching": "walk",
+    "waiting_for_user": "howl",
+    "done": "howl",
+    "blocked": "howl",
+    "error": "howl",
+    "long_running": "walk"
+  }
+}

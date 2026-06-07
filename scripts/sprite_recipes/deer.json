@@ -1,0 +1,39 @@
+{
+  "id": "deer",
+  "displayName": "Deer",
+  "category": "animal",
+  "icon": "\ud83e\udd8c",
+  "attribution": "oga-wild-animals",
+  "outputScale": 2,
+  "scale": 1,
+  "clips": {
+    "idle": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Deer/Deer_Idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Deer/Deer_Walk.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Deer/Deer_Run.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "coding": "run",
+    "researching": "walk",
+    "waiting_for_user": "idle",
+    "done": "idle",
+    "blocked": "idle",
+    "error": "idle",
+    "long_running": "walk"
+  }
+}

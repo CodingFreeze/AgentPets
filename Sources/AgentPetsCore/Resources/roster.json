@@ -1,3 +1,8 @@
 [
-  { "id": "fox", "displayName": "Fox", "category": "animal", "icon": "🦊", "attribution": "oga-wild-animals" }
+  { "id": "fox", "displayName": "Fox", "category": "animal", "icon": "🦊", "attribution": "oga-wild-animals" },
+  { "id": "wolf", "displayName": "Wolf", "category": "animal", "icon": "🐺", "attribution": "oga-wild-animals" },
+  { "id": "bear", "displayName": "Bear", "category": "animal", "icon": "🐻", "attribution": "oga-wild-animals" },
+  { "id": "deer", "displayName": "Deer", "category": "animal", "icon": "🦌", "attribution": "oga-wild-animals" },
+  { "id": "rabbit", "displayName": "Rabbit", "category": "animal", "icon": "🐰", "attribution": "oga-wild-animals" },
+  { "id": "boar", "displayName": "Boar", "category": "animal", "icon": "🐗", "attribution": "oga-wild-animals" }
 ]
