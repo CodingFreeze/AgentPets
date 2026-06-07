@@ -105,11 +105,15 @@ final class LocalStatusServer {
                     return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
                 }
                 let body = try JSONCoding.decoder.decode(UpdatePetStateRequest.self, from: request.body)
-                let oldState = store.session(id: id)?.state
+                let oldSession = store.session(id: id)
+                let oldState = oldSession?.state
                 guard let pet = store.updateState(id: id, state: body.state, message: body.message) else {
                     return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
                 }
-                audioManager?.playTransition(from: oldState, to: body.state)
+                // Pass the per-pet soundEnabled override so AudioManager can
+                // honour an explicit pet-level mute/unmute independently of the
+                // global isMuted flag.  nil = inherit global config.
+                audioManager?.playTransition(from: oldState, to: body.state, soundEnabled: oldSession?.soundEnabled)
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
 

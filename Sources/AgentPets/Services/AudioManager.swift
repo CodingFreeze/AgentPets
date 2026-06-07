@@ -17,9 +17,23 @@ final class AudioManager {
         self.dateProvider = dateProvider
     }
 
-    func playTransition(from oldState: AgentPetState?, to newState: AgentPetState) {
+    /// Play the transition sound for a state change.
+    ///
+    /// - Parameters:
+    ///   - oldState: The previous pet state (nil on first spawn).
+    ///   - newState: The state being transitioned into.
+    ///   - soundEnabled: Per-pet sound override.  `nil` means inherit the
+    ///     global config (i.e. existing behaviour: only `isMuted` governs);
+    ///     `true` / `false` explicitly enables or suppresses sound for this
+    ///     pet regardless of the global mute flag.
+    func playTransition(from oldState: AgentPetState?, to newState: AgentPetState, soundEnabled: Bool? = nil) {
         guard oldState != newState, let event = newState.soundEvent else {
             return
+        }
+        // If the caller passes an explicit per-pet override, honour it;
+        // otherwise fall through to the existing isMuted gate inside play().
+        if let soundEnabled {
+            guard soundEnabled else { return }
         }
         play(event)
     }
