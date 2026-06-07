@@ -94,6 +94,30 @@ public final class SessionStore {
         return session
     }
 
+    public static let scaleRange: ClosedRange<Double> = 0.7...1.6
+
+    @discardableResult public func rename(id: String, name: String) -> PetSession? {
+        mutate(id) { $0.name = name }
+    }
+
+    @discardableResult public func updateTool(id: String, tool: String) -> PetSession? {
+        mutate(id) { $0.tool = tool }
+    }
+
+    @discardableResult public func updateScale(id: String, scale: Double) -> PetSession? {
+        let clamped = min(max(scale, Self.scaleRange.lowerBound), Self.scaleRange.upperBound)
+        return mutate(id) { $0.scale = clamped }
+    }
+
+    @discardableResult public func setSound(id: String, enabled: Bool?) -> PetSession? {
+        mutate(id) { $0.soundEnabled = enabled }
+    }
+
+    private func mutate(_ id: String, _ block: (inout PetSession) -> Void) -> PetSession? {
+        guard var s = sessionsById[id] else { return nil }
+        block(&s); s.updatedAt = dateProvider(); sessionsById[id] = s; return s
+    }
+
     @discardableResult
     public func remove(id: String) -> Bool {
         sessionsById.removeValue(forKey: id) != nil

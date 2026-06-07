@@ -107,4 +107,28 @@ final class SessionStoreTests: XCTestCase {
 
         XCTAssertNil(store.session(id: "pet-e")?.endedAt)
     }
+
+    func testRenameUpdatesName() {
+        let store = SessionStore(dateProvider: { Date(timeIntervalSince1970: 300) })
+        _ = store.spawn(id: "p", name: "Old")
+        XCTAssertEqual(store.rename(id: "p", name: "New")?.name, "New")
+        XCTAssertNil(store.rename(id: "missing", name: "X"))
+    }
+    func testUpdateToolUpdatesTool() {
+        let store = SessionStore()
+        _ = store.spawn(id: "p", name: "P", tool: "claude-code")
+        XCTAssertEqual(store.updateTool(id: "p", tool: "codex")?.tool, "codex")
+    }
+    func testUpdateScaleClampsAndSets() {
+        let store = SessionStore()
+        _ = store.spawn(id: "p", name: "P")
+        XCTAssertEqual(store.updateScale(id: "p", scale: 1.3)?.scale, 1.3)
+        XCTAssertEqual(store.updateScale(id: "p", scale: 9)?.scale, 1.6)   // clamped max
+        XCTAssertEqual(store.updateScale(id: "p", scale: 0)?.scale, 0.7)   // clamped min
+    }
+    func testSetSoundSetsOverride() {
+        let store = SessionStore()
+        _ = store.spawn(id: "p", name: "P")
+        XCTAssertEqual(store.setSound(id: "p", enabled: false)?.soundEnabled, false)
+    }
 }
