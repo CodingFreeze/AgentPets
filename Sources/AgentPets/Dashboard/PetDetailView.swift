@@ -5,6 +5,7 @@ struct PetDetailView: View {
     @ObservedObject var model: DashboardModel
     let pet: PetSession
     @State private var name: String = ""
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -16,7 +17,8 @@ struct PetDetailView: View {
                 section("Identity") {
                     LabeledContent("Name") {
                         TextField("Name", text: $name).frame(width: 190)
-                            .onSubmit { model.rename(pet.id, name) }
+                            .focused($nameFocused)
+                            .onSubmit { commitName() }
                     }
                     LabeledContent("Appearance") {
                         Picker("", selection: Binding(get: { pet.appearanceId },
@@ -61,6 +63,14 @@ struct PetDetailView: View {
             .padding(24)
         }
         .onAppear { name = pet.name }
+        .onChange(of: nameFocused) { _, focused in if !focused { commitName() } }
+        .onDisappear { commitName() }
+    }
+
+    private func commitName() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != pet.name else { return }
+        model.rename(pet.id, trimmed)
     }
 
     @ViewBuilder
