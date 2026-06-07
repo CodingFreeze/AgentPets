@@ -3,6 +3,9 @@ import AgentPetsCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let defaultLongRunningThresholdSeconds: Double = 45
+    private static let defaultDoneLingerSeconds: Double = 60
+
     let store = SessionStore(positionStore: JSONPetPositionStore.applicationSupportStore())
     let audioManager = AudioManager()
     private var server: LocalStatusServer?
@@ -11,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var longRunningMonitor: LongRunningMonitor?
     private var doneLingerMonitor: DoneLingerMonitor?
     private var observers: [NSObjectProtocol] = []
+    private var menuBarController: MenuBarController?
+    private var dashboardWindowController: DashboardWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -21,8 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.simulator = FakeSessionSimulator(store: store)
 
         let config = PetConfigLoader.applicationSupportLoader().loadGlobal()
-        let longRunningThreshold = config?.longRunningThresholdSeconds ?? 45
-        let doneLinger = config?.doneLingerSeconds ?? 60
+        let longRunningThreshold = config?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
+        let doneLinger = config?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
 
         let longRunningMonitor = LongRunningMonitor(store: store, thresholdSeconds: longRunningThreshold)
         longRunningMonitor.start()
@@ -39,6 +44,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             print("Failed to start AgentPets API: \(error)")
         }
+
+        let dashboardModel = DashboardModel(store: store)
+        let windowController = DashboardWindowController(model: dashboardModel)
+        self.dashboardWindowController = windowController
+        self.menuBarController = MenuBarController { [weak windowController] in windowController?.toggle() }
+
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .agentPetsConfigChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let updated = PetConfigLoader.applicationSupportLoader().loadGlobal()
+                self.longRunningMonitor?.thresholdSeconds = updated?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
+                self.doneLingerMonitor?.lingerSeconds = updated?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
+            }
+        })
 
         observers.append(NotificationCenter.default.addObserver(
             forName: .agentPetsStoreChanged,

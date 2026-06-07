@@ -20,6 +20,10 @@ struct PetView: View {
                 appearanceId: session.appearanceId,
                 initialReaction: initialReaction
             )
+            // Per-pet scale: applied as a pure visual transform on the sprite
+            // only; panel size and SpriteFrameView windowing are untouched.
+            // Headroom: sprite 72pt × max scale 1.6 = 115.2pt < 128pt panel.
+            .scaleEffect(session.scale)
 
             if session.state.visualStyle.emphasizesAttention {
                 StatusBadgeView(state: session.state)

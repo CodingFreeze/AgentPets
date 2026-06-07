@@ -6,7 +6,9 @@ import AgentPetsCore
 @MainActor
 final class LongRunningMonitor {
     private let store: SessionStore
-    private let thresholdSeconds: Double
+    /// Intentionally settable (module-internal `var`) so AppDelegate can live-apply
+    /// config changes from `.agentPetsConfigChanged` without restarting the monitor.
+    var thresholdSeconds: Double
     private let interval: TimeInterval
     private var timer: Timer?
 

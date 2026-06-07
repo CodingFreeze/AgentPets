@@ -7,7 +7,9 @@ import AgentPetsCore
 @MainActor
 final class DoneLingerMonitor {
     private let store: SessionStore
-    private let lingerSeconds: Double
+    /// Intentionally settable (module-internal `var`) so AppDelegate can live-apply
+    /// config changes from `.agentPetsConfigChanged` without restarting the monitor.
+    var lingerSeconds: Double
     private let interval: TimeInterval
     private var timer: Timer?
 
