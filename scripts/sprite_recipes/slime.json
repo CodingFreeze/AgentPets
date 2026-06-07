@@ -1,0 +1,27 @@
+{
+  "id": "slime",
+  "displayName": "Slime",
+  "category": "creature",
+  "icon": "\ud83d\udfe6",
+  "attribution": "oga-cc0",
+  "outputScale": 4,
+  "scale": 1,
+  "clips": {
+    "idle": {
+      "source": "downloads/slime/slime_idle.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "coding": "idle",
+    "researching": "idle",
+    "waiting_for_user": "idle",
+    "done": "idle",
+    "blocked": "idle",
+    "error": "idle",
+    "long_running": "idle"
+  }
+}

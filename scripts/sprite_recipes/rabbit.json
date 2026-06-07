@@ -1,0 +1,39 @@
+{
+  "id": "rabbit",
+  "displayName": "Rabbit",
+  "category": "animal",
+  "icon": "\ud83d\udc30",
+  "attribution": "oga-wild-animals",
+  "outputScale": 2,
+  "scale": 1,
+  "clips": {
+    "idle": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Rabbit/Rabbit_Idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "hop": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Rabbit/Rabbit_Hop.png",
+      "frames": 10,
+      "fps": 9,
+      "loop": true
+    },
+    "run": {
+      "source": "downloads/wild-animals/unpacked/Wild Animals/Rabbit/Rabbit_Run.png",
+      "frames": 6,
+      "fps": 12,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "coding": "run",
+    "researching": "hop",
+    "waiting_for_user": "idle",
+    "done": "hop",
+    "blocked": "idle",
+    "error": "idle",
+    "long_running": "hop"
+  }
+}

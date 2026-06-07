@@ -49,9 +49,9 @@ final class PetSessionTests: XCTestCase {
         XCTAssertEqual(decoded.appearanceId, PetAppearance.defaultId)
     }
 
-    func testDefaultAppearanceIdIsAgentCat() {
+    func testDefaultAppearanceIdIsFox() {
         let session = PetSession(id: "fresh", name: "Fresh")
-        XCTAssertEqual(session.appearanceId, "agent-cat")
+        XCTAssertEqual(session.appearanceId, "fox")
     }
 
     func testDefaultDatesRoundTripAtWirePrecision() throws {

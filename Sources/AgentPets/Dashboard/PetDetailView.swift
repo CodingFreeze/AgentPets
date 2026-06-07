@@ -21,11 +21,7 @@ struct PetDetailView: View {
                             .onSubmit { commitName() }
                     }
                     LabeledContent("Appearance") {
-                        Picker("", selection: Binding(get: { pet.appearanceId },
-                            set: { model.setAppearance(pet.id, $0) })) {
-                            Text("🐱 Cat").tag("agent-cat")
-                            Text("🐶 Dog").tag("agent-dog")
-                        }.pickerStyle(.segmented).frame(width: 190).labelsHidden()
+                        AppearancePicker(selection: pet.appearanceId) { model.setAppearance(pet.id, $0) }
                     }
                     LabeledContent("Tool") {
                         Picker("", selection: Binding(get: { pet.tool },

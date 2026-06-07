@@ -9,10 +9,9 @@ struct DefaultsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 section("Spawn defaults") {
                     LabeledContent("Default appearance") {
-                        Picker("", selection: bind(\.defaultAppearance, default: "agent-cat")) {
-                            Text("🐱 Cat").tag("agent-cat")
-                            Text("🐶 Dog").tag("agent-dog")
-                        }.pickerStyle(.segmented).frame(width: 190).labelsHidden()
+                        AppearancePicker(selection: model.defaults.defaultAppearance ?? PetAppearance.defaultId) {
+                            model.defaults.defaultAppearance = $0; model.saveDefaults()
+                        }
                     }
                     LabeledContent("State depth") {
                         Picker("", selection: bind(\.defaultStateDepth, default: .rich)) {
@@ -46,8 +45,8 @@ struct DefaultsView: View {
                 }
 
                 section("Per-tool defaults") {
-                    toolAppearanceRow("Claude Code", tool: "claude-code", fallback: "agent-cat")
-                    toolAppearanceRow("Codex", tool: "codex", fallback: "agent-dog")
+                    toolAppearanceRow("Claude Code", tool: "claude-code", fallback: AgentTool.claudeCode.defaultAppearanceId)
+                    toolAppearanceRow("Codex", tool: "codex", fallback: AgentTool.codex.defaultAppearanceId)
                 }
 
                 Text("Per-pet settings override tool defaults, which override global defaults. "
@@ -66,17 +65,12 @@ struct DefaultsView: View {
     @ViewBuilder
     private func toolAppearanceRow(_ label: String, tool: String, fallback: String) -> some View {
         LabeledContent(label) {
-            Picker("", selection: Binding(
-                get: { model.defaults.toolDefaults[tool]?.appearance ?? fallback },
-                set: { newValue in
-                    var entry = model.defaults.toolDefaults[tool, default: PetToolDefault()]
-                    entry.appearance = newValue
-                    model.defaults.toolDefaults[tool] = entry
-                    model.saveDefaults()
-                })) {
-                Text("🐱 Cat").tag("agent-cat")
-                Text("🐶 Dog").tag("agent-dog")
-            }.pickerStyle(.segmented).frame(width: 190).labelsHidden()
+            AppearancePicker(
+                selection: model.defaults.toolDefaults[tool]?.appearance ?? fallback
+            ) { newId in
+                model.defaults.toolDefaults[tool, default: PetToolDefault()].appearance = newId
+                model.saveDefaults()
+            }
         }
     }
 

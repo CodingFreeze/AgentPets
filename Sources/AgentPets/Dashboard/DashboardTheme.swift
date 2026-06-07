@@ -27,6 +27,24 @@ enum DT {
 
     /// Emoji glyph for a given appearance identifier.
     static func emoji(_ appearanceId: String) -> String {
-        appearanceId.contains("dog") ? "🐶" : "🐱"
+        PetRoster.shared.icon(for: appearanceId)
+    }
+}
+
+/// Category-grouped appearance picker, driven by PetRoster.
+struct AppearancePicker: View {
+    let selection: String
+    let onChange: (String) -> Void
+    var body: some View {
+        Picker("", selection: Binding(get: { selection }, set: onChange)) {
+            ForEach(PetRoster.shared.grouped(), id: \.category.rawValue) { group in
+                Section(group.category.displayName) {
+                    ForEach(group.entries) { e in
+                        Text("\(e.icon)  \(e.displayName)").tag(e.id)
+                    }
+                }
+            }
+        }
+        .pickerStyle(.menu).labelsHidden().frame(width: 190)
     }
 }

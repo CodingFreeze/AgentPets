@@ -1,0 +1,27 @@
+{
+  "id": "eye",
+  "displayName": "Floating Eye",
+  "category": "creature",
+  "icon": "\ud83d\udc41\ufe0f",
+  "attribution": "oga-cc0",
+  "outputScale": 2,
+  "scale": 1,
+  "clips": {
+    "idle": {
+      "source": "downloads/eyeball/eyeball.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "coding": "idle",
+    "researching": "idle",
+    "waiting_for_user": "idle",
+    "done": "idle",
+    "blocked": "idle",
+    "error": "idle",
+    "long_running": "idle"
+  }
+}

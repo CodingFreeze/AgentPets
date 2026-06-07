@@ -1,0 +1,51 @@
+{
+  "id": "mushroom",
+  "displayName": "Mushroom",
+  "category": "creature",
+  "icon": "\ud83c\udf44",
+  "attribution": "oga-cc0",
+  "outputScale": 3,
+  "scale": 1,
+  "clips": {
+    "single": {
+      "source": "downloads/mushroom-monster/unpacked/Big Mushroom/Big Mushroom_Single.png",
+      "frames": 1,
+      "fps": 4,
+      "loop": true
+    },
+    "walk": {
+      "source": "downloads/mushroom-monster/unpacked/Big Mushroom/Big Mushroom_Walk.png",
+      "frames": 6,
+      "fps": 9,
+      "loop": true
+    },
+    "spawn": {
+      "source": "downloads/mushroom-monster/unpacked/Big Mushroom/Big Mushroom_Spawnpng.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "die": {
+      "source": "downloads/mushroom-monster/unpacked/Big Mushroom/Big Mushroom_Die.png",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "hurt": {
+      "source": "downloads/mushroom-monster/unpacked/Big Mushroom/Big Mushroom_Hurt.png",
+      "frames": 1,
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "single",
+    "coding": "walk",
+    "researching": "walk",
+    "waiting_for_user": "single",
+    "done": "spawn",
+    "blocked": "hurt",
+    "error": "die",
+    "long_running": "walk"
+  }
+}

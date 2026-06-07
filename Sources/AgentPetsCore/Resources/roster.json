@@ -1,0 +1,14 @@
+[
+  { "id": "fox", "displayName": "Fox", "category": "animal", "icon": "🦊", "attribution": "oga-wild-animals" },
+  { "id": "wolf", "displayName": "Wolf", "category": "animal", "icon": "🐺", "attribution": "oga-wild-animals" },
+  { "id": "bear", "displayName": "Bear", "category": "animal", "icon": "🐻", "attribution": "oga-wild-animals" },
+  { "id": "deer", "displayName": "Deer", "category": "animal", "icon": "🦌", "attribution": "oga-wild-animals" },
+  { "id": "rabbit", "displayName": "Rabbit", "category": "animal", "icon": "🐰", "attribution": "oga-wild-animals" },
+  { "id": "boar", "displayName": "Boar", "category": "animal", "icon": "🐗", "attribution": "oga-wild-animals" },
+  { "id": "parrot", "displayName": "Parrot", "category": "animal", "icon": "🦜", "attribution": "oga-moikmellah" },
+  { "id": "slime", "displayName": "Slime", "category": "creature", "icon": "🟦", "attribution": "oga-rvros" },
+  { "id": "mushroom", "displayName": "Mushroom", "category": "creature", "icon": "🍄", "attribution": "oga-scratchio" },
+  { "id": "eye", "displayName": "Floating Eye", "category": "creature", "icon": "👁️", "attribution": "oga-owlishmedia" },
+  { "id": "ghost", "displayName": "Ice Spirit", "category": "monster", "icon": "❄️", "attribution": "oga-letargicdev" },
+  { "id": "robot", "displayName": "Robot", "category": "object", "icon": "🤖", "attribution": "oga-amon" }
+]

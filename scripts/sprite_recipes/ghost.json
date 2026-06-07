@@ -1,0 +1,39 @@
+{
+  "id": "ghost",
+  "displayName": "Ghost",
+  "category": "monster",
+  "icon": "\ud83d\udc7b",
+  "attribution": "oga-cc0",
+  "outputScale": 1,
+  "scale": 1,
+  "clips": {
+    "walk": {
+      "source": "downloads/ghost/ghost_walk_strip.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "source": "downloads/ghost/ghost_attack_strip.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "death": {
+      "source": "downloads/ghost/ghost_death_strip.png",
+      "frames": 9,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "walk",
+    "coding": "walk",
+    "researching": "walk",
+    "waiting_for_user": "walk",
+    "done": "walk",
+    "blocked": "attack",
+    "error": "death",
+    "long_running": "walk"
+  }
+}

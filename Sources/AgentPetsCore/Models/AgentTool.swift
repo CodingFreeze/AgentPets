@@ -13,8 +13,8 @@ public enum AgentTool: String, Codable, CaseIterable, Sendable {
 
     public var defaultAppearanceId: String {
         switch self {
-        case .claudeCode: return "agent-cat"
-        case .codex: return "agent-dog"
+        case .claudeCode: return "fox"
+        case .codex: return "wolf"
         }
     }
 

@@ -5,3 +5,8 @@ dist/
 .asset-downloads/
 Sources/AgentPets/Resources/Pets/downloads/
 Sources/AgentPets/Resources/Sounds/downloads/
+
+# Raw third-party sprite/sound packs (vendored sliced assets are committed instead)
+/downloads/
+
+__pycache__/

@@ -1,0 +1,48 @@
+{
+  "id": "robot",
+  "displayName": "Robot",
+  "category": "object",
+  "icon": "\ud83e\udd16",
+  "attribution": "oga-cc0",
+  "outputScale": 2,
+  "scale": 1,
+  "clips": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "frames": 3,
+      "fps": 10,
+      "loop": true
+    },
+    "jump": {
+      "row": 2,
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "roll": {
+      "row": 3,
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "idle",
+    "coding": "walk",
+    "researching": "walk",
+    "waiting_for_user": "idle",
+    "done": "jump",
+    "blocked": "roll",
+    "error": "roll",
+    "long_running": "walk"
+  },
+  "source": "downloads/robot-daxbot/daxbotsheet.png",
+  "frameWidth": 64,
+  "frameHeight": 68
+}
