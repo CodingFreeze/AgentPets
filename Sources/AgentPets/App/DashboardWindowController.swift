@@ -9,8 +9,8 @@ final class DashboardWindowController {
     init(model: DashboardModel) { self.model = model }
 
     func toggle() {
-        if let w = window, w.isVisible { w.orderOut(nil); return }
-        show()
+        guard let w = window, w.isVisible, !w.isMiniaturized else { show(); return }
+        w.orderOut(nil)
     }
 
     func show() {
@@ -24,7 +24,8 @@ final class DashboardWindowController {
             w.isReleasedWhenClosed = false
             window = w
         }
-        NSApp.activate(ignoringOtherApps: true)
+        if window?.isMiniaturized == true { window?.deminiaturize(nil) }
+        NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
 }
