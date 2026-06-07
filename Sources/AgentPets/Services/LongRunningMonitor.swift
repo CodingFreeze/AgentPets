@@ -6,7 +6,7 @@ import AgentPetsCore
 @MainActor
 final class LongRunningMonitor {
     private let store: SessionStore
-    private let thresholdSeconds: Double
+    var thresholdSeconds: Double
     private let interval: TimeInterval
     private var timer: Timer?
 

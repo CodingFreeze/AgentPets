@@ -7,7 +7,7 @@ import AgentPetsCore
 @MainActor
 final class DoneLingerMonitor {
     private let store: SessionStore
-    private let lingerSeconds: Double
+    var lingerSeconds: Double
     private let interval: TimeInterval
     private var timer: Timer?
 

@@ -48,6 +48,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.menuBarController = MenuBarController { [weak windowController] in windowController?.toggle() }
 
         observers.append(NotificationCenter.default.addObserver(
+            forName: .agentPetsConfigChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let updated = PetConfigLoader.applicationSupportLoader().loadGlobal()
+                self.longRunningMonitor?.thresholdSeconds = updated?.longRunningThresholdSeconds ?? 45
+                self.doneLingerMonitor?.lingerSeconds = updated?.doneLingerSeconds ?? 60
+            }
+        })
+
+        observers.append(NotificationCenter.default.addObserver(
             forName: .agentPetsStoreChanged,
             object: nil,
             queue: .main
