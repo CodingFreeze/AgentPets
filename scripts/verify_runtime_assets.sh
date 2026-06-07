@@ -82,3 +82,18 @@ if test -d dist/AgentPets.app; then
 fi
 
 echo "runtime assets verified"
+
+# --- roster completeness ---
+ROSTER="Sources/AgentPetsCore/Resources/roster.json"
+PETS="Sources/AgentPets/Resources/Pets"
+ids=$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('$ROSTER'))))")
+count=0
+for id in $ids; do
+  man="$PETS/$id/manifest.json"
+  [ -f "$man" ] || { echo "MISSING manifest: $man"; exit 1; }
+  python3 -c "import json,sys;m=json.load(open('$man'));req={'idle','coding','researching','waiting_for_user','done','blocked','error','long_running'};sys.exit(0 if req<=set(m['clips']) else 1)" || { echo "INCOMPLETE states: $man"; exit 1; }
+  files=$(python3 -c "import json;m=json.load(open('$man'));print(' '.join(sorted({c['file'] for c in m['clips'].values()})))")
+  for f in $files; do [ -f "$PETS/$id/$f" ] || { echo "MISSING clip: $PETS/$id/$f"; exit 1; }; done
+  count=$((count+1))
+done
+echo "roster assets verified ($count creatures)"

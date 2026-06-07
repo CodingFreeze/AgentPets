@@ -1,6 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# ---------------------------------------------------------------------------
+# Asset Sources
+# ---------------------------------------------------------------------------
+# Sliced sprite strips are vendored under Sources/AgentPets/Resources/Pets/<id>/
+# and are the source of truth for runtime assets. The originals they were derived
+# from are listed below for reference and for re-slicing if needed.
+#
+# Pack                          Author      License   URL
+# Animated Wild Animals         ScratchIO   CC0       https://opengameart.org/content/animated-wild-animals
+#   Full zip:                                         https://opengameart.org/sites/default/files/All.zip
+# Monsters Creatures Fantasy    LuizMelo    CC0       https://luizmelo.itch.io/monsters-creatures-fantasy
+# Fire Worm                     LuizMelo    CC0       https://luizmelo.itch.io/fire-worm
+# DungeonTileset II             0x72        CC0       https://0x72.itch.io/dungeontileset-ii
+# 16x16 Robot Tileset           0x72        CC0       https://0x72.itch.io/16x16-robot-tileset
+# Dog / Bird                    inmenus     CC0       https://inmenus.itch.io/
+# Enemy Slime / Enemy Galore    Admurin     Free for commercial use; attribution appreciated; no resale, no AI training
+#                                                     https://admurin.itch.io/
+# ---------------------------------------------------------------------------
+
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PET_DIR="$ROOT_DIR/Sources/AgentPets/Resources/Pets"
 SOUND_DIR="$ROOT_DIR/Sources/AgentPets/Resources/Sounds"
