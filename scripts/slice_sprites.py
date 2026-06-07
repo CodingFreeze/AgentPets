@@ -327,8 +327,10 @@ def main(argv=None):
         print("Usage: python3 scripts/slice_sprites.py <recipe.json> [...]")
         sys.exit(1)
 
-    # Determine base_dir as the directory of the recipe file, but resolve
-    # relative to the cwd if the path is relative.
+    # Recipe `source`/`outputDir` paths are resolved relative to the current
+    # working directory (run the slicer from the repo root), so recipes use
+    # repo-root-relative paths like "downloads/..." and "Sources/...".
+    base_dir = os.getcwd()
     for recipe_path in argv:
         recipe_path = os.path.abspath(recipe_path)
         if not os.path.exists(recipe_path):
@@ -338,7 +340,6 @@ def main(argv=None):
         with open(recipe_path) as f:
             recipe = json.load(f)
 
-        base_dir = os.path.dirname(recipe_path)
         process_recipe(recipe, base_dir=base_dir)
 
 

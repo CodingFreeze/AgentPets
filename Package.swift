@@ -32,6 +32,7 @@ let package = Package(
             resources: [
                 .copy("Resources/Pets/agent-cat"),
                 .copy("Resources/Pets/agent-dog"),
+                .copy("Resources/Pets/fox"),
                 .copy("Resources/Sounds/sounds.json"),
                 .copy("Resources/Sounds/attention.aiff"),
                 .copy("Resources/Sounds/done.aiff"),
