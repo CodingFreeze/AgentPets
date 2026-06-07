@@ -45,8 +45,8 @@ struct DefaultsView: View {
                 }
 
                 section("Per-tool defaults") {
-                    toolAppearanceRow("Claude Code", tool: "claude-code", fallback: "agent-cat")
-                    toolAppearanceRow("Codex", tool: "codex", fallback: "agent-dog")
+                    toolAppearanceRow("Claude Code", tool: "claude-code", fallback: AgentTool.claudeCode.defaultAppearanceId)
+                    toolAppearanceRow("Codex", tool: "codex", fallback: AgentTool.codex.defaultAppearanceId)
                 }
 
                 Text("Per-pet settings override tool defaults, which override global defaults. "

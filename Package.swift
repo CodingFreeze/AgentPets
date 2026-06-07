@@ -22,7 +22,6 @@ let package = Package(
             dependencies: ["AgentPetsCore"],
             path: "Sources/AgentPets",
             exclude: [
-                "Resources/Pets/LICENSES.md",
                 "Resources/Pets/downloads",
                 "Resources/Sounds/LICENSES.md",
                 "Resources/Sounds/spawn.aiff",
