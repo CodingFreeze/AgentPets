@@ -27,7 +27,9 @@ final class DashboardModel: ObservableObject {
     func refresh() { pets = store.sessions }
     func pet(_ id: String) -> PetSession? { store.session(id: id) }
 
-    // edits → store + notify (same path the API uses)
+    // Edit methods post .agentPetsStoreChanged so PetPanelManager (overlay) reacts immediately.
+    // The observer above also fires on that notification — this is intentional: it keeps the model
+    // consistent when external actors (API calls, monitors) mutate the store without going through here.
     private func changed() { NotificationCenter.default.post(name: .agentPetsStoreChanged, object: nil) }
     func rename(_ id: String, _ name: String) { store.rename(id: id, name: name); changed() }
     func setAppearance(_ id: String, _ a: String) { store.updateAppearance(id: id, appearanceId: a); changed() }
@@ -40,11 +42,11 @@ final class DashboardModel: ObservableObject {
     func spawn() { let p = store.spawn(name: "Pet", initialState: .idle); changed(); selection = .pet(p.id) }
 
     func saveDefaults() {
-        try? PetConfigWriter.writeGlobal(defaults)
-        NotificationCenter.default.post(name: .agentPetsConfigChanged, object: nil)
+        do {
+            try PetConfigWriter.writeGlobal(defaults)
+            NotificationCenter.default.post(name: .agentPetsConfigChanged, object: nil)
+        } catch {
+            NSLog("AgentPets: failed to save config: \(error)")
+        }
     }
-}
-
-extension Notification.Name {
-    static let agentPetsConfigChanged = Notification.Name("agentPetsConfigChanged")
 }
