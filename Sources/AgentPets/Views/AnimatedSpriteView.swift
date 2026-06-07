@@ -6,6 +6,7 @@ struct AnimatedSpriteView: View {
     let state: AgentPetState
     let appearanceId: String
     let initialReaction: PetReaction
+    let reactionScaleLimit: Double?
 
     @State private var reaction: PetReaction = .none
     @State private var reactionStart: TimeInterval = 0
@@ -13,11 +14,13 @@ struct AnimatedSpriteView: View {
     init(
         state: AgentPetState,
         appearanceId: String = PetAppearance.defaultId,
-        initialReaction: PetReaction = .none
+        initialReaction: PetReaction = .none,
+        reactionScaleLimit: Double? = nil
     ) {
         self.state = state
         self.appearanceId = appearanceId
         self.initialReaction = initialReaction
+        self.reactionScaleLimit = reactionScaleLimit
     }
 
     var body: some View {
@@ -30,7 +33,8 @@ struct AnimatedSpriteView: View {
                     state: state,
                     elapsed: elapsed,
                     reaction: reaction,
-                    reactionElapsed: reactionElapsed
+                    reactionElapsed: reactionElapsed,
+                    reactionScaleLimit: reactionScaleLimit
                 )
         }
         .onAppear {

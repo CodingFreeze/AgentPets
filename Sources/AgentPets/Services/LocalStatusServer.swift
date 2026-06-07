@@ -95,7 +95,8 @@ final class LocalStatusServer {
                     projectPath: body.projectPath,
                     initialState: body.state ?? .idle,
                     appearanceId: body.appearanceId ?? existing?.appearanceId ?? PetAppearance.defaultId,
-                    tool: body.tool ?? existing?.tool ?? AgentTool.claudeCode.rawValue
+                    tool: body.tool ?? existing?.tool ?? AgentTool.claudeCode.rawValue,
+                    soundEnabled: body.soundEnabled ?? existing?.soundEnabled
                 )
                 notifyStoreChanged()
                 return HTTPResponse(status: 200, body: pet).data
@@ -123,6 +124,17 @@ final class LocalStatusServer {
                 }
                 let body = try JSONCoding.decoder.decode(UpdatePetAppearanceRequest.self, from: request.body)
                 guard let pet = store.updateAppearance(id: id, appearanceId: PetAppearance.resolved(for: body.appearanceId)) else {
+                    return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
+                }
+                notifyStoreChanged()
+                return HTTPResponse(status: 200, body: pet).data
+
+            case ("POST", let path) where path.hasPrefix("/v1/pets/") && path.hasSuffix("/scale"):
+                guard let id = petId(from: path, suffix: "/scale") else {
+                    return HTTPResponse(status: 400, body: APIErrorResponse(error: "invalid pet id")).data
+                }
+                let body = try JSONCoding.decoder.decode(UpdatePetScaleRequest.self, from: request.body)
+                guard let pet = store.updateScale(id: id, scale: body.scale) else {
                     return HTTPResponse(status: 404, body: APIErrorResponse(error: "pet not found: \(id)")).data
                 }
                 notifyStoreChanged()

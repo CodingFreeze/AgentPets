@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.simulator = FakeSessionSimulator(store: store)
 
         let config = PetConfigLoader.applicationSupportLoader().loadGlobal()
+        audioManager.configSoundEnabled = config?.sound ?? true
         let longRunningThreshold = config?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
         let doneLinger = config?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
 
@@ -58,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 let updated = PetConfigLoader.applicationSupportLoader().loadGlobal()
+                self.audioManager.configSoundEnabled = updated?.sound ?? true
                 self.longRunningMonitor?.thresholdSeconds = updated?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
                 self.doneLingerMonitor?.lingerSeconds = updated?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
             }

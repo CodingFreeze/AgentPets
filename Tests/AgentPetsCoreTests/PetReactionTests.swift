@@ -98,4 +98,13 @@ final class PetReactionTests: XCTestCase {
         XCTAssertEqual(reaction.scaleMultiplier(at: 0.5), 1.18, accuracy: 0.001)
         XCTAssertEqual(reaction.offsetX(at: 0.5), 8, accuracy: 0.001)
     }
+
+    func testScaleMultiplierCanBeConstrainedForPanelHeadroom() {
+        let reaction = PetReaction.celebrate
+
+        XCTAssertGreaterThan(reaction.scaleMultiplier(at: 0.35), 1.2)
+        XCTAssertEqual(reaction.scaleMultiplier(at: 0.35, constrainedTo: 1.1), 1.1, accuracy: 0.001)
+        XCTAssertEqual(reaction.scaleMultiplier(at: 0.55, constrainedTo: 1.1), 0.95, accuracy: 0.001)
+        XCTAssertEqual(reaction.scaleMultiplier(at: 0.35, constrainedTo: 0.8), 1.0, accuracy: 0.001)
+    }
 }

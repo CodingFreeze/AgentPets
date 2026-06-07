@@ -7,6 +7,7 @@ public struct SpawnPetRequest: Codable, Equatable, Sendable {
     public var state: AgentPetState?
     public var appearanceId: String?
     public var tool: String?
+    public var soundEnabled: Bool?
 
     public init(
         id: String? = nil,
@@ -14,7 +15,8 @@ public struct SpawnPetRequest: Codable, Equatable, Sendable {
         projectPath: String? = nil,
         state: AgentPetState? = nil,
         appearanceId: String? = nil,
-        tool: String? = nil
+        tool: String? = nil,
+        soundEnabled: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -22,6 +24,7 @@ public struct SpawnPetRequest: Codable, Equatable, Sendable {
         self.state = state
         self.appearanceId = appearanceId
         self.tool = tool
+        self.soundEnabled = soundEnabled
     }
 }
 
@@ -40,6 +43,14 @@ public struct UpdatePetAppearanceRequest: Codable, Equatable, Sendable {
 
     public init(appearanceId: String) {
         self.appearanceId = appearanceId
+    }
+}
+
+public struct UpdatePetScaleRequest: Codable, Equatable, Sendable {
+    public var scale: Double
+
+    public init(scale: Double) {
+        self.scale = scale
     }
 }
 

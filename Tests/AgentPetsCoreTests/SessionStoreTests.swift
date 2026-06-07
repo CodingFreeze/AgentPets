@@ -138,4 +138,13 @@ final class SessionStoreTests: XCTestCase {
         XCTAssertEqual(store.setSound(id: "p", enabled: false)?.soundEnabled, false)
         XCTAssertNil(store.setSound(id: "missing", enabled: true))
     }
+
+    func testSpawnStoresSoundOverride() {
+        let store = SessionStore()
+
+        let spawned = store.spawn(id: "p", name: "P", soundEnabled: false)
+
+        XCTAssertEqual(spawned.soundEnabled, false)
+        XCTAssertEqual(store.session(id: "p")?.soundEnabled, false)
+    }
 }

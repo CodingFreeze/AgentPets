@@ -50,7 +50,7 @@ struct DefaultsView: View {
                 }
 
                 Text("Per-pet settings override tool defaults, which override global defaults. "
-                    + "Appearance, depth and sound apply to future spawns; timing applies live.")
+                    + "Appearance and depth apply to future spawns; sound and timing apply live.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

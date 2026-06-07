@@ -51,7 +51,7 @@ struct PetDetailView: View {
                                in: SessionStore.scaleRange).frame(width: 190)
                     }
                     LabeledContent("Sound on this pet") {
-                        Toggle("", isOn: Binding(get: { pet.soundEnabled ?? true },
+                        Toggle("", isOn: Binding(get: { pet.soundEnabled ?? model.defaults.sound ?? true },
                             set: { model.setSound(pet.id, $0) })).labelsHidden()
                     }
                 }

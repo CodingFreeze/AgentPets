@@ -7,14 +7,16 @@ invariants) and `2026-06-07-followups.md` (backlog + caveats).
 ## Current state (as of handoff)
 
 `main` is green and shippable:
-- `swift test` → **192 tests, 0 failures**
+- `swift test` → **196 tests, 0 failures**
 - `./scripts/verify_runtime_assets.sh` → "runtime assets verified" + "verified 12 roster creatures"
 - `git diff --check` → clean
-- Last milestones merged: **Dashboard v1** (menu-bar SwiftUI control surface) and
+- Last finish pass closed the live roster screenshot gate, max-scale reaction clipping risk, global
+  sound toggle wiring, scale automation, and `build_and_run.sh --verify` fallback.
+- Recent milestones merged: **Dashboard v1** (menu-bar SwiftUI control surface) and
   **Pet Roster & Sprites** (data-driven 12-creature pixel roster replacing cat/dog).
 
-Two milestones' worth of features are live; the open items are polish/expansion, not breakage.
-Everything actionable is in `2026-06-07-followups.md`.
+The remaining open items are packaging/signing decisions and optional roster/quality expansion, not
+breakage. Everything actionable is in `2026-06-07-followups.md`.
 
 ## Repo map
 
@@ -46,7 +48,7 @@ Sources/
     Services/       PetPanelManager, AudioManager, LocalStatusServer, LongRunningMonitor,
                     DoneLingerMonitor, AgentPetsNotifications
     Resources/Pets/<id>/  sliced strips + manifest.json (committed; one .copy each in Package.swift)
-  AgentPetsCLI/     agent-pets (spawn/set/run/lineup/list/remove, hook driver, install-hooks)
+  AgentPetsCLI/     agent-pets (spawn/set/scale/run/lineup/list/remove, hook driver, install-hooks)
   AgentPetsMCP/     agent-pets-mcp (set_status, set_pet)
 docs/superpowers/   specs/, plans/, trackers, handoffs, this file
 ```
@@ -69,19 +71,21 @@ docs/superpowers/   specs/, plans/, trackers, handoffs, this file
    codex→wolf) > fallback (`fox`). `PetAppearance.resolved(for:)` coerces unknown ids → `fox`.
 5. **Sprites:** data-driven roster. `roster.json` lists ids/metadata; each pet has a folder of
    square strip PNGs + a state-keyed `manifest.json`, produced by `slice_sprites.py` from a recipe.
+6. **Scale automation:** dashboard scale and `POST /v1/pets/<id>/scale` / `agent-pets scale` all
+   use `SessionStore.updateScale`, so the 0.7–1.6 clamp is shared.
 
 ## Conventions you should keep
 
 - TDD for Core logic (write the failing XCTest first). App/SwiftUI: build + runtime + screenshot.
 - Files focused/small; follow existing patterns; don't restructure unrelated code.
 - Vendored sliced strips are the source of truth; `downloads/` is throwaway (gitignored).
-- When you change overlay rendering or add a pet, do the **screenshot gate** (see caveat #1 in
-  follow-ups — it's currently OUTSTANDING because this session's display was asleep).
+- When you change overlay rendering or add a pet, do the **screenshot gate** (see follow-ups for the
+  latest capture notes).
 
 ## Tooling notes
 
 - Slicer needs Python 3 + Pillow (`pip3 install Pillow`).
 - `screencapture -x` returns all-black if the display is asleep — wake it first or run on a real
-  session, otherwise visual verification is impossible (this bit the roster milestone).
+  session, otherwise visual verification is impossible.
 - `git` interactive flags unsupported in the headless harness; use `gh` for GitHub if needed (no
   remote configured currently — work is local-only).

@@ -18,7 +18,8 @@ struct PetView: View {
             AnimatedSpriteView(
                 state: session.state,
                 appearanceId: session.appearanceId,
-                initialReaction: initialReaction
+                initialReaction: initialReaction,
+                reactionScaleLimit: maxReactionScale
             )
             // Per-pet scale: applied as a pure visual transform on the sprite
             // only; panel size and SpriteFrameView windowing are untouched.
@@ -38,5 +39,11 @@ struct PetView: View {
             height: PetPanelMetrics.panelHeight
         )
         .help(PetSessionDisplayDetails.hoverText(for: session))
+    }
+
+    private var maxReactionScale: Double {
+        let scaledSpriteWidth = PetPanelMetrics.spriteWidth * session.scale
+        guard scaledSpriteWidth > 0 else { return 1.0 }
+        return max(1.0, PetPanelMetrics.panelWidth / scaledSpriteWidth)
     }
 }

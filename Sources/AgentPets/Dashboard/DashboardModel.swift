@@ -39,7 +39,16 @@ final class DashboardModel: ObservableObject {
     // setSound passes Bool? to match SessionStore.setSound(id:enabled:Bool?)
     func setSound(_ id: String, _ on: Bool) { store.setSound(id: id, enabled: on); changed() }
     func remove(_ id: String) { _ = store.remove(id: id); changed() }
-    func spawn() { let p = store.spawn(name: "Pet", initialState: .idle); changed(); selection = .pet(p.id) }
+    func spawn() {
+        let p = store.spawn(
+            name: "Pet",
+            initialState: .idle,
+            appearanceId: defaults.defaultAppearance.map { PetAppearance.resolved(for: $0) } ?? PetAppearance.defaultId,
+            soundEnabled: defaults.sound
+        )
+        changed()
+        selection = .pet(p.id)
+    }
 
     func saveDefaults() {
         do {

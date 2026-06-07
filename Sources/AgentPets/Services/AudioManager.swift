@@ -5,6 +5,7 @@ import AgentPetsCore
 @MainActor
 final class AudioManager {
     var isMuted = false
+    var configSoundEnabled = true
     var minimumInterval: TimeInterval = 30
 
     private let manifest: SoundManifest
@@ -24,8 +25,7 @@ final class AudioManager {
     ///   - newState: The state being transitioned into.
     ///   - soundEnabled: Per-pet sound override that controls whether this
     ///     pet participates in sound at the config level.
-    ///     * `nil`   – inherit global behaviour; the `isMuted` gate in
-    ///                 `play()` decides whether sound is emitted.
+    ///     * `nil`   – inherit the live global config sound setting.
     ///     * `false` – suppress sound for this pet unconditionally.
     ///     * `true`  – this pet's sound is explicitly on (overrides a
     ///                 config-level "sound off" default), but the user's
@@ -36,13 +36,7 @@ final class AudioManager {
         guard oldState != newState, let event = newState.soundEvent else {
             return
         }
-        // If the caller passes an explicit per-pet override, honour it;
-        // otherwise fall through to the existing isMuted gate inside play().
-        // NOTE: per-pet `true` does NOT bypass the master mute — isMuted is
-        // a deliberate user-toggled switch, not a config-derived default.
-        if let soundEnabled {
-            guard soundEnabled else { return }
-        }
+        guard soundEnabled ?? configSoundEnabled else { return }
         play(event)
     }
 

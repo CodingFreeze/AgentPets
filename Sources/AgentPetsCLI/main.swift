@@ -29,6 +29,8 @@ struct AgentPetsCLI {
             try await set(Array(arguments.dropFirst()))
         case "remove":
             try await remove(Array(arguments.dropFirst()))
+        case "scale":
+            try await scale(Array(arguments.dropFirst()))
         case "run":
             return try await runCommand(Array(arguments.dropFirst()))
         case "lineup":
@@ -93,6 +95,15 @@ struct AgentPetsCLI {
         let id = try escapedPathComponent(rawId)
         try await delete(path: "/v1/pets/\(id)")
         print("removed \(rawId)")
+    }
+
+    private func scale(_ args: [String]) async throws {
+        guard args.count == 2, let scale = Double(args[1]) else {
+            throw CLIError.usage("usage: agent-pets scale <id> <value>")
+        }
+        let id = try escapedPathComponent(args[0])
+        let pet: PetSession = try await post(path: "/v1/pets/\(id)/scale", body: UpdatePetScaleRequest(scale: scale))
+        print("\(pet.id)\t\(pet.scale)\t\(pet.name)")
     }
 
     private func lineup(_ args: [String]) async throws {
@@ -215,7 +226,8 @@ struct AgentPetsCLI {
             let name = event.cwd.map { ($0 as NSString).lastPathComponent } ?? "Agent"
             let request = SpawnPetRequest(
                 id: sessionId, name: name, projectPath: event.cwd,
-                state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue
+                state: state, appearanceId: config.appearanceId, tool: config.tool.rawValue,
+                soundEnabled: config.soundEnabled
             )
             await postQuietly(path: "/v1/pets", body: request)
             if let cwd = event.cwd { registry.register(petId: sessionId, cwd: cwd) }
@@ -433,6 +445,7 @@ struct AgentPetsCLI {
     usage:
       agent-pets spawn [--id id] [--name name] [--project path] [--state state] [--appearance id] [--tool id]
       agent-pets set <id> <state> [--message text]
+      agent-pets scale <id> <value>
       agent-pets remove <id>
       agent-pets run [--id id] [--name name] [--project path] [--appearance id] [--tool id] [--coarse] -- <command> [args...]
       agent-pets lineup [--edge right|left|top|bottom] [--spacing points]

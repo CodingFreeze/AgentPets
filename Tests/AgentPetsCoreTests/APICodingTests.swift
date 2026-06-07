@@ -39,4 +39,25 @@ final class APICodingTests: XCTestCase {
         XCTAssertEqual(request.state, .blocked)
         XCTAssertEqual(request.message, "Needs credentials")
     }
+
+    func testScaleUpdateRequestDecodesScale() throws {
+        let json = Data("""
+        {"scale":1.6}
+        """.utf8)
+
+        let request = try JSONCoding.decoder.decode(UpdatePetScaleRequest.self, from: json)
+
+        XCTAssertEqual(request.scale, 1.6)
+    }
+
+    func testSpawnRequestDecodesSoundEnabled() throws {
+        let json = Data("""
+        {"id":"quiet","name":"Quiet","soundEnabled":false}
+        """.utf8)
+
+        let request = try JSONCoding.decoder.decode(SpawnPetRequest.self, from: json)
+
+        XCTAssertEqual(request.id, "quiet")
+        XCTAssertEqual(request.soundEnabled, false)
+    }
 }

@@ -2,56 +2,45 @@
 
 Date: 2026-06-07
 Owner: handed to Codex. These are the open items after the Dashboard v1 + Pet Roster milestones.
-`main` is green (192 tests, verify clean); none of these are breakage — they are verification gaps,
-polish, and expansion. Ordered roughly by priority.
+`main` is green (196 tests, verify clean); the highest-priority verification/polish gaps from the
+handoff are now closed. Remaining items are packaging/signing decisions and optional expansion.
+Ordered roughly by priority.
 
 ---
 
-## P0 — verification gaps (do these before trusting the visuals)
+## P0 — verification gaps
 
-### 1. Live on-screen screenshot gate is OUTSTANDING for the roster
-**Caveat:** the Pet Roster milestone's sprite art was verified via **sliced-strip contact sheets**,
-NOT a live overlay capture. This session's display was asleep, so `screencapture -x` returned an
-all-black image. The render math is unchanged from the already-verified cat/dog path (square 128px
-cell → 72pt panel) so there is no *new* clipping risk, but a live pass was never done for the 12
-new creatures.
-**Action:** on an awake display, launch the app (`nohup .build/debug/AgentPets &`), spawn each of the
-12 creatures (`fox wolf bear deer rabbit boar parrot slime mushroom eye ghost robot`) across
-`idle/coding/done/error`, and at scale extremes 0.7 and 1.6. `screencapture -x`, confirm full bodies
-/ no clipping / animations cycle. Fix per-creature `manifest.scale` if any sits too small/large;
-NEVER touch `PetPanelMetrics`/windowing/centering.
-**There is no HTTP route to set scale** — drive scale via the dashboard size slider, or add a
-temporary throwaway scale field on the spawn route and REVERT it (do not commit).
+### 1. Live on-screen screenshot gate for the roster — RESOLVED 2026-06-07
+The Pet Roster milestone's sprite art now has a live overlay pass on an awake display.
+Verification used the packaged app plus CLI/API spawns for all 12 creatures (`fox wolf bear deer
+rabbit boar parrot slime mushroom eye ghost robot`) across `idle`, `coding`, `waiting_for_user`,
+`done`, and `error`, at scale extremes 0.7 and 1.6. Captures:
+`/tmp/agentpets-roster-*.png` and the wider max-scale recaptures
+`/tmp/agentpets-roster-wide-*.png`.
 
-### 2. `build_and_run.sh --verify` is flaky
-**Caveat:** the `open -n dist/AgentPets.app` launch intermittently never binds `127.0.0.1:47771`
-(returns exit 1 even when healthy), especially with an asleep display. The bare binary
-`.build/debug/AgentPets` binds reliably.
-**Action (optional):** make `--verify` fall back to launching the bare binary, or extend the
-`wait_for_api` window / detect the asleep-display case. Low urgency; documented workaround exists.
+Result: full bodies render, attention badges render, and max-scale transition reactions stay inside
+the 128pt panel. `PetPanelMetrics`/windowing/centering were not changed.
+
+### 2. `build_and_run.sh --verify` flake — RESOLVED 2026-06-07
+`--verify` still prefers `open -n dist/AgentPets.app`; if the app bundle launch does not bind
+`127.0.0.1:47771` within the polling window, it kills any partial launch and retries with the bare
+binary in the background (`/tmp/agentpets-build-and-run.log`).
 
 ---
 
 ## P1 — correctness / UX polish
 
-### 3. Reaction bounce can clip at maximum scale
-**Caveat:** `PetView` applies the per-pet `.scaleEffect(scale)` OUTSIDE `AnimatedSpriteView`, which
-*internally* also applies a reaction `.scaleEffect` via `petMotion`. They compound. Worst case:
-`done`→`.celebrate` (peak ~1.25×) at per-pet scale 1.6 → 72 × 1.25 × 1.6 = 144pt > 128pt panel, so
-the ~0.5s celebration bounce can hard-clip at the very max scale. Steady state is fine; the 0.7–1.6
-clamp is spec-mandated.
-**Action:** either tighten the clamp max to ~1.4 (128/72/1.25 ≈ 1.48 headroom) in
-`SessionStore.scaleRange` (update the Task-3-era clamp tests), or apply per-pet scale *below* the
-reaction layer so they don't multiply. Re-run the screenshot gate after.
+### 3. Reaction bounce at maximum scale — RESOLVED 2026-06-07
+The 0.7–1.6 `SessionStore.scaleRange` invariant is unchanged. `PetView` now computes available
+panel headroom for the current pet scale and passes a reaction scale limit into `AnimatedSpriteView`
+/ `petMotion`; Core `PetReaction` has a tested constrained multiplier helper. This caps only the
+transient reaction scale, not steady per-pet size.
 
-### 4. DefaultsView "Sound" toggle is inert at runtime
-**Caveat:** the global Defaults "Sound" toggle writes `config.sound`, but nothing reads
-`config.sound` to gate playback. Runtime audio is gated only by `AudioManager.isMuted` (the
-menu-bar Mute button) + per-pet `soundEnabled`. Pre-existing wiring gap; the new UI surfaces it.
-Per-pet sound (PetDetailView) DOES work.
-**Action:** thread resolved `config.sound` into the audio gate (e.g. resolve per-spawn into the
-pet's effective sound, or have `AudioManager` consult the resolved config), or hide the toggle until
-wired. Decide intended precedence vs the master mute first.
+### 4. DefaultsView "Sound" toggle — RESOLVED 2026-06-07
+`AudioManager` now tracks the live global config sound setting and uses it when a pet has no
+explicit per-pet sound override. Hooks carry resolved `soundEnabled` through the optional
+back-compatible `SpawnPetRequest.soundEnabled` field. Per-pet `true` still does not bypass the
+runtime master mute.
 
 ### 5. App-bundle relocation / code-signing pass
 **Caveat:** `scripts/setup_codesign_cert.sh` is untracked in the repo root — it was deliberately
@@ -120,6 +109,8 @@ folder, recipe, roster, Package `.copy`).
 
 - **"Line up" button** in `PetDetailView` is an intentional v1 no-op placeholder (TODO) for a later
   layout milestone.
+- **Scale control is now available to automation** via `POST /v1/pets/<id>/scale` and
+  `agent-pets scale <id> <value>`, using the existing 0.7–1.6 clamp.
 - **Dead reaction branches** in `PetStageView.reaction(for:)` (`.coding/.researching/.longRunning`
   are unreachable behind the `isBusy` guard) — harmless, preview-only.
 - **`section(_:_:)` helper** is duplicated in `PetDetailView` and `DefaultsView` — extract to

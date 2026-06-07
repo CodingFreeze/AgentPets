@@ -65,6 +65,10 @@ open_app() {
   open -n "$APP_BUNDLE"
 }
 
+launch_bare_background() {
+  nohup "$APP_BINARY" >/tmp/agentpets-build-and-run.log 2>&1 &
+}
+
 wait_for_api() {
   # Poll up to 15s (150 x 0.1s). A freshly `open -n`'d .app on cold start
   # (Gatekeeper, dyld, SwiftUI window setup) can take well over 5s to bind the
@@ -95,7 +99,12 @@ case "$MODE" in
     ;;
   --verify|verify)
     open_app
-    wait_for_api
+    if ! wait_for_api; then
+      echo "AgentPets.app did not bind API after open -n; retrying with bare binary..." >&2
+      pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+      launch_bare_background
+      wait_for_api
+    fi
     pgrep -x "$APP_NAME" >/dev/null
     ;;
   *)

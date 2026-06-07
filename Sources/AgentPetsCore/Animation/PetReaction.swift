@@ -78,6 +78,15 @@ public enum PetReaction: Equatable, Sendable {
         }
     }
 
+    public func scaleMultiplier(at progress: Double, constrainedTo maxMultiplier: Double?) -> Double {
+        let rawMultiplier = scaleMultiplier(at: progress)
+        guard let maxMultiplier else {
+            return rawMultiplier
+        }
+
+        return min(rawMultiplier, max(1.0, maxMultiplier))
+    }
+
     public func offsetX(at progress: Double) -> Double {
         let clamped = min(max(progress, 0), 1)
 

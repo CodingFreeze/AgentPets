@@ -1,6 +1,6 @@
 # Agent Pets Working Handoff
 
-Updated: 2026-06-06 (Pet Roster & Sprites)
+Updated: 2026-06-07 (Codex finish pass)
 
 ## Workspace
 
@@ -14,30 +14,47 @@ Updated: 2026-06-06 (Pet Roster & Sprites)
 
 Keep the native SwiftPM/AppKit/SwiftUI Agent Pets app runnable and scoped to the MVP/full-experience milestone while fixing the approved review findings from Cursor's changes.
 
+## Current State After Codex Finish Pass
+
+- `swift test`: 196 tests, 0 failures.
+- `./scripts/verify_runtime_assets.sh`: runtime assets verified + 12 roster creatures verified.
+- `python3 scripts/test_slice_sprites.py`: 4 slicer tests passed.
+- `./script/build_and_run.sh --verify`: passed; if `open -n` does not bind the API, verify now falls back to the bare binary.
+- CLI smoke passed against the launched app: `spawn`, `scale`, `set`, `list`, `remove`.
+- Live overlay screenshot gate passed for all 12 roster creatures at scale extremes 0.7 and 1.6 across `idle`, `coding`, `waiting_for_user`, `done`, and `error`. Captures live under `/tmp/agentpets-roster-*.png` and `/tmp/agentpets-roster-wide-*.png`.
+- Highest-priority follow-ups closed: max-scale reaction scale is capped by panel headroom, global config sound now gates playback for inherited pets, hooks can carry resolved `soundEnabled`, and scale can be automated through `POST /v1/pets/<id>/scale` / `agent-pets scale`.
+- Still separate/owner-gated: signing/bundle relocation decisions around `scripts/setup_codesign_cert.sh`.
+
 ## Next Approved Planning Scope
 
-- Next approved scope: implement `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md` first. Do not start the comprehensive complete-experience plan until this polish milestone is verified.
-- Near-term implementation plan: `docs/superpowers/plans/2026-06-06-agent-pets-animation-sound-polish.md`
-- Broader roadmap plan: `docs/superpowers/plans/2026-06-06-agent-pets-complete-experience.md`
-- Execute the near-term animation/audio polish plan first.
-- Do not start the complete pet experience plan until the polish milestone is verified.
-- Approved sound scope: keep `attention` and `done`, then add one quiet `error` transition sound.
+- No urgent coding scope remains after the finish pass.
+- Remaining owner-gated scope: app signing / bundle relocation decisions around the untracked
+  `scripts/setup_codesign_cert.sh` helper.
+- Optional future scope: roster quality/expansion, PNG size reduction, dashboard "Line up" button,
+  and richer animations for idle-only creatures.
 - Current Ruflo ledger swarm: `swarm-1780727005179-eg1rqq`
 
 ## Current Fix Set
 
-The approved fixes currently touch:
+The Codex finish pass currently touches:
 
-- `Package.swift`
-- `.gitignore`
 - `script/build_and_run.sh`
-- `scripts/fetch_assets.sh`
-- `Sources/AgentPets/Views/AnimatedSpriteView.swift`
+- `Sources/AgentPets/App/AppDelegate.swift`
+- `Sources/AgentPets/Dashboard/DashboardModel.swift`
+- `Sources/AgentPets/Dashboard/DefaultsView.swift`
+- `Sources/AgentPets/Dashboard/PetDetailView.swift`
 - `Sources/AgentPets/Services/AudioManager.swift`
-- `Sources/AgentPets/Services/PetPanelManager.swift`
+- `Sources/AgentPets/Services/LocalStatusServer.swift`
+- `Sources/AgentPets/Views/AnimatedSpriteView.swift`
+- `Sources/AgentPets/Views/PetMotionModifier.swift`
+- `Sources/AgentPets/Views/PetView.swift`
 - `Sources/AgentPetsCLI/main.swift`
+- `Sources/AgentPetsCore/Animation/PetReaction.swift`
+- `Sources/AgentPetsCore/Models/APIModels.swift`
 - `Sources/AgentPetsCore/Stores/SessionStore.swift`
-- `Sources/AgentPets/Resources/Sounds/sounds.json`
+- `Tests/AgentPetsCoreTests/APICodingTests.swift`
+- `Tests/AgentPetsCoreTests/PetReactionTests.swift`
+- `Tests/AgentPetsCoreTests/SessionStoreTests.swift`
 - Superpowers verification/tracker docs
 
 ## Important Decisions
@@ -48,7 +65,7 @@ The approved fixes currently touch:
 - Treat Ruflo as a ledger only; Codex remains the executor.
 - Keep sounds quiet and transition-only. Runtime sound manifest now intentionally includes only `attention` and `done`.
 - Use explicit resource packaging instead of copying all of `Resources/Pets` and `Resources/Sounds`, so ignored download caches do not ship.
-- Use LaunchServices `open -n` for `--verify`, because raw detached binary launch can exit when the shell ends in this environment.
+- Use LaunchServices `open -n` first for `--verify`; fall back to the bare binary only when the app bundle does not bind the API in time.
 - Persist pet positions after the drag/snap debounce instead of writing JSON on every move event.
 
 ## Commands To Re-Run
@@ -56,35 +73,38 @@ The approved fixes currently touch:
 ```bash
 swift test
 git diff --check
+./scripts/verify_runtime_assets.sh
+python3 scripts/test_slice_sprites.py
 ./script/build_and_run.sh --verify
-.build/debug/agent-pets spawn --id smoke-fix --name SmokeFix --state coding --appearance agent-dog
+.build/debug/agent-pets spawn --id smoke-fix --name SmokeFix --state coding --appearance fox
+.build/debug/agent-pets scale smoke-fix 1.6
 .build/debug/agent-pets set smoke-fix done --message "fixed"
-.build/debug/agent-pets run --id smoke-run --name SmokeRun -- /bin/sh -c 'exit 3'
-printf 'run-exit=%s\n' "$?"
-.build/debug/agent-pets lineup --edge right --spacing 12
 .build/debug/agent-pets list
 .build/debug/agent-pets remove smoke-fix
-.build/debug/agent-pets remove smoke-run
 find dist/AgentPets.app/Contents/Resources/AgentPets_AgentPets.bundle -path '*downloads*' -type f | wc -l
 ```
 
 Last verified results in this session:
 
-- `swift test`: passed, 87 XCTest tests, 0 failures.
+- `swift test`: passed, 196 XCTest tests, 0 failures.
 - `git diff --check`: passed.
+- `./scripts/verify_runtime_assets.sh`: passed.
+- `python3 scripts/test_slice_sprites.py`: passed.
 - `./script/build_and_run.sh --verify`: passed; `AgentPets` listened on `127.0.0.1:47771`.
-- CLI smoke: passed; `agent-pets run` returned child status `3` and recorded the pet as `error`.
-- Bundle audit: passed; no `downloads` files staged and resource bundle size was `220K`.
-- Visual smoke: pet rendered in `/tmp/agentpets-fix-contact.png`.
+- CLI smoke: passed (`spawn`, `scale`, `set`, `list`, `remove`).
+- Visual screenshot gate: passed for 12 roster creatures at 0.7 and 1.6 scale across `idle`,
+  `coding`, `waiting_for_user`, `done`, and `error`.
 
 ## Known Caveats
 
 - Multi-monitor placement still uses app/screen heuristics. The current fix validates restored coordinates and snaps against the panel's screen, but it does not infer the user's terminal display.
-- The committed cat/dog sprite strips (`idle`, `walk`, `run`, `jump`, `slide`, `hurt`) are wired through the animation manifests and will cycle frames in the live app. True visual animation and sound confirmation (frame cycling visible on screen, `error.aiff` audible on the `error` state) requires a human running the app interactively — the headless CLI smoke cannot observe these.
+- Live roster overlay rendering was verified on an awake display, but audio audibility still requires an interactive human check.
+- `eye`, `slime`, and `parrot` remain low-expressiveness/idle-only source-art choices; this is an asset quality limit, not a renderer bug.
+- Signing/bundle relocation is still an owner decision. Do not commit signing identities, certs, or local keychain artifacts.
 - Source download folders may still exist locally as ignored files; they should not be packaged into `dist/AgentPets.app`.
 - `agent-pets run` returns the child process exit status. A failed final API update is reported as a warning so the child status is preserved.
 - `./script/build_and_run.sh --verify` leaves the app running for CLI smoke. Stop it with `pkill -x AgentPets` after testing if needed.
-- `--verify` `wait_for_api` now polls for 15 seconds (150 × 0.1 s) to absorb cold-start latency before the port binds; the prior 5 s window caused false-negative exit 1 even when the app was healthy. If it still times out, the app may still be up — check `lsof -nP -iTCP:47771 -sTCP:LISTEN`.
+- `--verify` `wait_for_api` polls for 15 seconds (150 × 0.1 s), then falls back to the bare binary if `open -n` did not bind the API.
 
 ## M1 Animation/Sound Smoke (run interactively to confirm visuals)
 
