@@ -1,0 +1,58 @@
+{
+  "appearanceId": "parrot",
+  "displayName": "Parrot",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "scale": 1,
+  "defaultClip": "idle",
+  "clips": {
+    "idle": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "coding": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "researching": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "waiting_for_user": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "done": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": false
+    },
+    "blocked": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "error": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    },
+    "long_running": {
+      "file": "fly.png",
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    }
+  }
+}

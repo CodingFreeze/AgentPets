@@ -1,0 +1,30 @@
+{
+  "id": "parrot",
+  "displayName": "Parrot",
+  "category": "animal",
+  "icon": "\ud83e\udd9c",
+  "attribution": "oga-cc0",
+  "outputScale": 3,
+  "scale": 1,
+  "clips": {
+    "fly": {
+      "row": 0,
+      "frames": 6,
+      "fps": 11,
+      "loop": true
+    }
+  },
+  "states": {
+    "idle": "fly",
+    "coding": "fly",
+    "researching": "fly",
+    "waiting_for_user": "fly",
+    "done": "fly",
+    "blocked": "fly",
+    "error": "fly",
+    "long_running": "fly"
+  },
+  "source": "downloads/bird-flying/birds_alpha.png",
+  "frameWidth": 32,
+  "frameHeight": 32
+}
