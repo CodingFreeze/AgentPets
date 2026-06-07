@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var longRunningMonitor: LongRunningMonitor?
     private var doneLingerMonitor: DoneLingerMonitor?
     private var observers: [NSObjectProtocol] = []
+    private var menuBarController: MenuBarController?
+    private var dashboardWindowController: DashboardWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -39,6 +41,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             print("Failed to start AgentPets API: \(error)")
         }
+
+        let dashboardModel = DashboardModel(store: store)
+        let windowController = DashboardWindowController(model: dashboardModel)
+        self.dashboardWindowController = windowController
+        self.menuBarController = MenuBarController { [weak windowController] in windowController?.toggle() }
 
         observers.append(NotificationCenter.default.addObserver(
             forName: .agentPetsStoreChanged,
