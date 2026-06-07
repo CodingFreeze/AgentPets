@@ -37,9 +37,9 @@ struct DefaultsView: View {
                         }.frame(width: 190)
                     }
                     LabeledContent("Done linger (s)") {
-                        Stepper(value: intBind(\.doneLingerSeconds, default: 8),
+                        Stepper(value: intBind(\.doneLingerSeconds, default: 60),
                                 in: 0...120, step: 1) {
-                            Text("\(intValue(\.doneLingerSeconds, default: 8))")
+                            Text("\(intValue(\.doneLingerSeconds, default: 60))")
                                 .font(DT.mono)
                         }.frame(width: 190)
                     }
