@@ -10,6 +10,16 @@
 
 **Spec:** `docs/superpowers/specs/2026-06-06-pet-roster-sprites-design.md`.
 
+## Acquisition findings (verified 2026-06-06)
+
+- **OGA "Animated Wild Animals" (CC0)** = direct zip downloads (`Fox.zip`, `Wolf_2.zip`, `Bear.zip`, `Deer_0.zip`, `Boar.zip`, `Rabbit.zip`, or `All.zip`) scraped from the content page. Each animal is delivered as **one horizontal strip PNG per animation** (`Fox_Idle.png` 384×36, `Fox_Run.png` 384×36, `Fox_Walk.png` 512×36, etc.) — **single row, NON-square frames** (frame ≈ 64×36). Already in `downloads/wild-animals/unpacked/Wild Animals/`.
+- **itch packs (LuizMelo, Admurin, 0x72)** = grid sprite sheets (rows per animation), reachable but need each pack's download flow; if headless download fails, the executor reports NEEDS_CONTEXT for the orchestrator/human to drop the zip into `downloads/<pack>/`.
+
+**Slicer must therefore support TWO input modes + square padding:**
+- **per-clip-file mode** (OGA): each clip entry has its own `source` strip file + `frames`; one row.
+- **grid mode** (itch): clips share one `source` sheet, each clip has `row` + `frames`.
+- **square padding (REQUIRED):** the renderer (`SpriteFrameView`) windows SQUARE cells, so every output frame MUST be square. The slicer pads each frame to `max(frameW, frameH)` (centered, transparent), then upscales by `outputScale`. Manifest `frameWidth == frameHeight`.
+
 ---
 
 ## Baseline (must be green before starting)
