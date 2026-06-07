@@ -2,9 +2,14 @@ import XCTest
 @testable import AgentPetsCore
 
 final class PetAppearanceTests: XCTestCase {
-    func testKnownAppearanceIdsIncludeCatAndDog() {
-        XCTAssertTrue(PetAppearance.isKnown("agent-cat"))
-        XCTAssertTrue(PetAppearance.isKnown("agent-dog"))
+    func testDefaultIsFox() {
+        XCTAssertEqual(PetAppearance.defaultId, "fox")
+    }
+
+    func testKnownIdsMatchRoster() {
+        XCTAssertEqual(PetAppearance.knownIds, PetRoster.shared.ids)
+        XCTAssertTrue(PetAppearance.isKnown("fox"))
+        XCTAssertTrue(PetAppearance.isKnown("wolf"))
     }
 
     func testUnknownAppearanceIdIsNotKnown() {
@@ -12,13 +17,16 @@ final class PetAppearanceTests: XCTestCase {
         XCTAssertFalse(PetAppearance.isKnown(""))
     }
 
-    func testResolvedAppearanceFallsBackToDefaultForUnknownId() {
-        XCTAssertEqual(PetAppearance.resolved(for: "agent-dragon"), PetAppearance.defaultId)
-        XCTAssertEqual(PetAppearance.resolved(for: "agent-cat"), "agent-cat")
-        XCTAssertEqual(PetAppearance.resolved(for: "agent-dog"), "agent-dog")
+    func testLegacyIdsCoerceToDefault() {
+        // The retired cat/dog ids and any unknown id resolve to the default.
+        XCTAssertEqual(PetAppearance.resolved(for: "agent-cat"), "fox")
+        XCTAssertEqual(PetAppearance.resolved(for: "agent-dog"), "fox")
+        XCTAssertEqual(PetAppearance.resolved(for: "agent-dragon"), "fox")
+        XCTAssertFalse(PetAppearance.isKnown("agent-cat"))
     }
 
-    func testDefaultAppearanceIdIsAgentCat() {
-        XCTAssertEqual(PetAppearance.defaultId, "agent-cat")
+    func testKnownIdResolvesToItself() {
+        XCTAssertEqual(PetAppearance.resolved(for: "fox"), "fox")
+        XCTAssertEqual(PetAppearance.resolved(for: "bear"), "bear")
     }
 }

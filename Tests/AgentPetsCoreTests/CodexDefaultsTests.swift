@@ -4,7 +4,7 @@ import XCTest
 final class CodexDefaultsTests: XCTestCase {
     func testCodexResolvesToDogWithRichDefault() {
         let config = PetConfigResolver.resolve(tool: .codex, overrides: nil, project: nil, global: nil)
-        XCTAssertEqual(config.appearanceId, "agent-dog")
+        XCTAssertEqual(config.appearanceId, "wolf")
         XCTAssertEqual(config.tool, .codex)
         XCTAssertEqual(config.stateDepth, .rich)
     }

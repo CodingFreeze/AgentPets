@@ -10,8 +10,8 @@ final class MCPToolPlannerTests: XCTestCase {
         XCTAssertThrowsError(try MCPToolPlanner.plan(tool: "set_status", arguments: ["state": "bogus"], petId: "p1"))
     }
     func testSetPetProducesAppearanceCall() throws {
-        let plan = try MCPToolPlanner.plan(tool: "set_pet", arguments: ["appearance": "agent-dog"], petId: "p1")
-        XCTAssertEqual(plan, .updateAppearance(petId: "p1", appearanceId: "agent-dog"))
+        let plan = try MCPToolPlanner.plan(tool: "set_pet", arguments: ["appearance": "wolf"], petId: "p1")
+        XCTAssertEqual(plan, .updateAppearance(petId: "p1", appearanceId: "wolf"))
     }
     func testUnknownToolThrows() {
         XCTAssertThrowsError(try MCPToolPlanner.plan(tool: "nope", arguments: [:], petId: "p1"))

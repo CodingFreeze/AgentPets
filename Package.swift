@@ -30,8 +30,6 @@ let package = Package(
                 "Resources/Sounds/downloads"
             ],
             resources: [
-                .copy("Resources/Pets/agent-cat"),
-                .copy("Resources/Pets/agent-dog"),
                 .copy("Resources/Pets/fox"),
                 .copy("Resources/Pets/wolf"),
                 .copy("Resources/Pets/bear"),

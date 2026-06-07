@@ -8,8 +8,8 @@ final class AgentToolTests: XCTestCase {
     }
 
     func testDefaults() {
-        XCTAssertEqual(AgentTool.claudeCode.defaultAppearanceId, "agent-cat")
-        XCTAssertEqual(AgentTool.codex.defaultAppearanceId, "agent-dog")
+        XCTAssertEqual(AgentTool.claudeCode.defaultAppearanceId, "fox")
+        XCTAssertEqual(AgentTool.codex.defaultAppearanceId, "wolf")
         XCTAssertEqual(AgentTool.claudeCode.defaultStateDepth, .rich)
         XCTAssertEqual(AgentTool.codex.defaultStateDepth, .rich)
     }

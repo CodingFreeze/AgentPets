@@ -52,7 +52,7 @@ func toolSchemas() -> [[String: Any]] {
         "inputSchema": [
             "type": "object",
             "properties": [
-                "appearance": ["type": "string", "description": "Appearance id, e.g. agent-cat or agent-dog."]
+                "appearance": ["type": "string", "description": "Pet appearance id from the roster, e.g. fox, wolf, bear, rabbit (unknown ids fall back to the default)."]
             ],
             "required": ["appearance"]
         ]
