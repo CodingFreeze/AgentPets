@@ -24,6 +24,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         case appearanceId
         case tool
         case endedAt
+        case scale
+        case soundEnabled
     }
 
     public var id: String
@@ -38,6 +40,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
     public var appearanceId: String
     public var tool: String
     public var endedAt: Date?
+    public var scale: Double
+    public var soundEnabled: Bool?
 
     public init(
         id: String,
@@ -51,7 +55,9 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         position: PetPosition? = nil,
         appearanceId: String = PetAppearance.defaultId,
         tool: String = AgentTool.claudeCode.rawValue,
-        endedAt: Date? = nil
+        endedAt: Date? = nil,
+        scale: Double = 1.0,
+        soundEnabled: Bool? = nil
     ) {
         self.id = id
         self.name = name
@@ -65,6 +71,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         self.appearanceId = appearanceId
         self.tool = tool
         self.endedAt = endedAt
+        self.scale = scale
+        self.soundEnabled = soundEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -81,6 +89,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         appearanceId = try container.decodeIfPresent(String.self, forKey: .appearanceId) ?? PetAppearance.defaultId
         tool = try container.decodeIfPresent(String.self, forKey: .tool) ?? AgentTool.claudeCode.rawValue
         endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
+        scale = try container.decodeIfPresent(Double.self, forKey: .scale) ?? 1.0
+        soundEnabled = try container.decodeIfPresent(Bool.self, forKey: .soundEnabled)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -97,6 +107,8 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
         try container.encode(appearanceId, forKey: .appearanceId)
         try container.encode(tool, forKey: .tool)
         try container.encodeIfPresent(endedAt, forKey: .endedAt)
+        try container.encode(scale, forKey: .scale)
+        try container.encodeIfPresent(soundEnabled, forKey: .soundEnabled)
     }
 
     public static func == (lhs: PetSession, rhs: PetSession) -> Bool {
@@ -111,7 +123,9 @@ public struct PetSession: Codable, Identifiable, Equatable, Sendable {
             lhs.position == rhs.position &&
             lhs.appearanceId == rhs.appearanceId &&
             lhs.tool == rhs.tool &&
-            Date.isNearlyEqual(lhs.endedAt, rhs.endedAt)
+            Date.isNearlyEqual(lhs.endedAt, rhs.endedAt) &&
+            lhs.scale == rhs.scale &&
+            lhs.soundEnabled == rhs.soundEnabled
     }
 }
 

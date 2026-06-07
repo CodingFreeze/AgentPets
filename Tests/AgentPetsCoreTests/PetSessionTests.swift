@@ -63,3 +63,20 @@ final class PetSessionTests: XCTestCase {
         XCTAssertEqual(decoded, session)
     }
 }
+
+final class PetSessionScaleSoundTests: XCTestCase {
+    func testDecodeWithoutNewFieldsUsesDefaults() throws {
+        let json = #"{"id":"a","name":"A","state":"idle","createdAt":"1970-01-01T00:00:00.000000000Z","updatedAt":"1970-01-01T00:00:00.000000000Z","colorIndex":0,"appearanceId":"agent-cat","tool":"claude-code"}"#.data(using: .utf8)!
+        let s = try JSONCoding.decoder.decode(PetSession.self, from: json)
+        XCTAssertEqual(s.scale, 1.0)
+        XCTAssertNil(s.soundEnabled)
+    }
+    func testRoundTripPreservesNewFields() throws {
+        var s = PetSession(id: "a", name: "A")
+        s.scale = 1.3; s.soundEnabled = false
+        let data = try JSONCoding.encoder.encode(s)
+        let back = try JSONCoding.decoder.decode(PetSession.self, from: data)
+        XCTAssertEqual(back.scale, 1.3)
+        XCTAssertEqual(back.soundEnabled, false)
+    }
+}
