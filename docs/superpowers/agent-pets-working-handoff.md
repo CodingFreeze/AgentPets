@@ -1,6 +1,6 @@
 # Agent Pets Working Handoff
 
-Updated: 2026-06-06 (Dashboard v1)
+Updated: 2026-06-06 (Pet Roster & Sprites)
 
 ## Workspace
 
@@ -358,6 +358,59 @@ all full-bodied, no clipping — see `/tmp/pets-crop.png`.
 # state / size → the on-screen pet updates live. Edit a Default → config.json updates.
 .build/debug/agent-pets remove d1; pkill -x AgentPets
 ```
+
+## Pet Roster & Sprites (complete — branch: feature/pet-roster-sprites)
+
+Replaced the two built-in pets (`agent-cat`/`agent-dog`) with a **data-driven 12-creature pixel
+roster** spanning categories: animals (fox*, wolf, bear, deer, rabbit, boar, parrot), creatures
+(slime, mushroom, eye), monster (ice-spirit `id=ghost`), object (robot). `fox` is the default.
+**192 tests, 0 failures**; `verify_runtime_assets.sh` → "verified 12 roster creatures".
+
+### How the roster works
+- **`Sources/AgentPetsCore/Resources/roster.json`** = ordered metadata `{id, displayName,
+  category, icon, attribution}`. Loaded by **`PetRoster`** (Core, `Bundle.module`).
+- **`PetAppearance`** is roster-driven: `defaultId="fox"`, `knownIds = PetRoster.shared.ids`,
+  `resolved(for:)` coerces unknown + retired ids (`agent-cat`/`agent-dog`) → `fox`. So old
+  persisted sessions / configs referencing cat/dog render the default, never crash.
+- **`AgentTool.defaultAppearanceId`**: claude-code→`fox`, codex→`wolf`.
+- Each creature ships `Sources/AgentPets/Resources/Pets/<id>/{<clip>.png, manifest.json}`
+  (state-keyed, square 128px-ish cells) + a `.copy("Resources/Pets/<id>")` in `Package.swift`.
+- Dashboard appearance pickers (`PetDetailView`, `DefaultsView` default + per-tool) use the
+  shared category-grouped `AppearancePicker` (in `DashboardTheme.swift`) driven by
+  `PetRoster.grouped()`. Sidebar glyphs via `DT.emoji` → `PetRoster.icon(for:)`.
+
+### Adding a new creature (mechanical)
+1. Get the source sheet into `downloads/<pack>/` (gitignored). **CC0 OpenGameArt packs are
+   directly downloadable** (scrape the `.zip`/PNG link off the content page, `curl` it — see how
+   the wild-animals pack was fetched). **itch.io packs are NOT headlessly fetchable** (downloads
+   need a per-file `upload_id` from the authenticated flow) — drop those zips in manually.
+2. Inspect frame layout (`python3 -c "from PIL import Image;print(Image.open('X').size)"`; count
+   transparent-column gaps for frames).
+3. Write `scripts/sprite_recipes/<id>.json`. Two modes: **per-clip-file** (each clip has its own
+   `source` strip + `frames`) or **grid** (shared top-level `source` + `frameWidth/Height`, each
+   clip has `row`+`frames`). Map all 8 states via the fallback ladder. Keep all clips the SAME
+   source cell size (verify checks `width == frames * frameWidth`); drop odd-sized clips.
+   Pre-process if needed: chroma-key magenta → alpha, GIF → strip, assemble individual frames.
+4. `python3 scripts/slice_sprites.py scripts/sprite_recipes/<id>.json` (run from repo root) →
+   writes square-padded strips + `manifest.json`.
+5. Add `.copy("Resources/Pets/<id>")` to Package.swift; add the roster.json entry; add a
+   CREDITS.md row.
+6. `./scripts/verify_runtime_assets.sh` + `swift test` green. Screenshot-gate on an awake display.
+
+### Caveats / known limitations
+- **All sprites are CC0 OpenGameArt** (authors in `CREDITS.md`). The itch packs originally
+  scouted (LuizMelo/Admurin/0x72) were NOT used — itch downloads aren't scriptable headlessly;
+  equivalent variety was sourced from CC0 OGA direct-zip packs instead.
+- **Live on-screen screenshot pending:** this session's display was asleep (`screencapture`
+  returned black), so each creature's art was verified via sliced-strip **contact sheets** (full
+  bodies, square cells, no clipping) rather than a live overlay capture. Render math is unchanged
+  from the already-verified cat/dog path (128px cell → 72pt panel), so no new clipping risk — but
+  do a quick live visual pass on an awake display when convenient.
+- **`./script/build_and_run.sh --verify`** is flaky in this env (the `open -n` bundle launch
+  sometimes doesn't bind 47771 / display asleep); the bare binary `.build/debug/AgentPets` binds
+  reliably. Use it for live testing: `nohup .build/debug/AgentPets & ; poll lsof :47771`.
+- **Bundle size:** the committed sprite strips total ~9.5M (square-padded, 2–4× upscaled PNGs).
+  Future optimization: lower per-creature `outputScale` or run `pngcrush`/`oxipng`.
 
 ## Resume Checklist
 
