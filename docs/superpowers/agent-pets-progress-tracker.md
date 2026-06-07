@@ -1,6 +1,6 @@
 # Agent Pets Progress Tracker
 
-Updated: 2026-06-06 (M3)
+Updated: 2026-06-06 (Dashboard v1)
 
 ## Current Objective
 
@@ -27,6 +27,7 @@ Plan the next animation/audio polish milestone and the later complete pet experi
 | Animation/audio polish | Complete | Tests pass (87/0), assets verified, bundle clean at 1.1M; sprite strips (6 clips × 2 appearances), manifests wired, error.aiff at volume 0.16 confirmed in bundle; manual visual/sound confirmation remains a human check. |
 | M2 Claude hooks + config | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m2-claude-hooks-config.md`; hook driver, installer, layered config, state mapper, long_running timer. 138 tests, 0 failures; full hook lifecycle smoke verified; installer round-trip verified. |
 | M3 Codex + MCP | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-m3-codex-mcp.md`. 178 tests, 0 failures; combined live smoke green (Codex coarse, registry, MCP set_status, done-linger, 204 headers). Codex rich hooks: mapper supports `PermissionRequest` (Codex 0.125 hooks confirmed); automated `--codex` installer DEFERRED (spike doc). MCP ships `set_status` + `set_pet`. Also folded in 4 deferred M2-review items + a pet hover/grab cursor feature. |
+| Dashboard v1 | Complete | Plan: `docs/superpowers/plans/2026-06-06-agent-pets-dashboard-v1.md`; branch `feature/dashboard-v1` (17 commits, merged to main). Menu-bar 🐾 → SwiftUI NavigationSplitView dashboard editing live pets (name/appearance/tool/state/size/per-pet sound) + global defaults, in-process binding `SessionStore` via `.agentPetsStoreChanged`. New back-compat `PetSession.scale`/`soundEnabled`; `PetConfigWriter`; live PetStageView (real `AnimatedSpriteView`). **187 tests, 0 failures**; `git diff --check` clean; `verify_runtime_assets` ok; `build_and_run.sh --verify` EXIT=0 (listener bound). Scale-extremes screenshot gate PASSED — done/error/waiting@1.6 + coding@0.7 full-bodied, no clipping (`/tmp/pets-crop.png`). Two-stage subagent review per task + final review; 1 blocker found+fixed (done-linger default 8→60). Known v1 limits: reaction-bounce can clip at absolute max scale (transient); DefaultsView `sound` toggle writes config but runtime audio gate is `isMuted`+per-pet (pre-existing wiring gap). |
 
 ## Review Findings Being Addressed
 

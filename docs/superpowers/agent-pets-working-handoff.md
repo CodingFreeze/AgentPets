@@ -1,6 +1,6 @@
 # Agent Pets Working Handoff
 
-Updated: 2026-06-06 (M3)
+Updated: 2026-06-06 (Dashboard v1)
 
 ## Workspace
 
@@ -282,6 +282,82 @@ old M2 hook smoke line "SessionEnd → list empty" is now "SessionEnd → state 
 Hovering a pet shows `NSCursor.openHand`; pressing/dragging shows `NSCursor.closedHand`;
 leaving restores the arrow. Implemented on `DraggableHostingView` in `PetPanelManager`
 (additive — no rendering/layout change). Cursor behavior is a human-visual check.
+
+## Dashboard v1 (complete — branch: feature/dashboard-v1, merged to main)
+
+Native menu-bar SwiftUI control surface to edit live pets + global defaults with a live
+animated pet preview, running in-process and binding `SessionStore` directly (no HTTP). 17
+atomic commits. Verified: **187 tests, 0 failures**; `git diff --check` clean;
+`verify_runtime_assets` ok; `build_and_run.sh --verify` EXIT=0 (listener bound).
+
+### Opening the dashboard
+
+The app is `.accessory` (no Dock icon). Click the **🐾** menu-bar item to toggle the dashboard
+window (`MenuBarController` → `DashboardWindowController.toggle()`). The window can become key
+while open (text fields editable) via `NSApp.activate()` + `makeKeyAndOrderFront`; a
+miniaturized window is restored on re-click.
+
+### What it edits
+
+- **Per pet** (`PetDetailView`, sidebar selection): name (commits on Return, focus-loss, and
+  view teardown), appearance (cat/dog), tool (claude-code/codex), state (all `AgentPetState`),
+  **size** (slider over `SessionStore.scaleRange` 0.7–1.6), **per-pet sound** toggle. Remove
+  button; "Line up" is an intentional v1 no-op placeholder.
+- **Defaults & rules** (`DefaultsView`): default appearance, state depth (rich/coarse), sound,
+  rotate-appearances, long-running threshold (default 45s), done-linger (default 60s), per-tool
+  default appearance (claude-code/codex). Writes `~/Library/Application Support/AgentPets/config.json`
+  via `PetConfigWriter` and posts `.agentPetsConfigChanged`.
+
+### Architecture / data flow
+
+`DashboardModel` (`@MainActor ObservableObject`) is the bridge: it reads `store.sessions`,
+observes `.agentPetsStoreChanged` (`[weak self]`, removed in `deinit`) to refresh, and every
+edit goes `DashboardModel` → `SessionStore` mutation → post `.agentPetsStoreChanged` — the
+same path the HTTP API uses, so the overlay and dashboard stay in sync both directions.
+`SessionStore` stays a plain class (NOT `ObservableObject`). Timing config changes are
+live-applied to `LongRunningMonitor`/`DoneLingerMonitor` (their threshold props are `var`,
+read live in `tick()`) via the AppDelegate `.agentPetsConfigChanged` observer.
+
+### New model fields (back-compat)
+
+`PetSession.scale: Double = 1.0` and `soundEnabled: Bool? = nil` are decode-if-present with
+safe defaults; encode is symmetric; `==` includes them. Old JSON without them decodes
+unchanged. `soundEnabled` semantics: `nil` = inherit; `false` = suppress this pet; `true` =
+this pet on (still respects the user's runtime master mute `isMuted`).
+
+### Overlay scale rendering (fragile invariant — preserved)
+
+Per-pet `scale` is applied as a centered SwiftUI `.scaleEffect(session.scale)` on the sprite
+in `PetView` ONLY. `SpriteFrameView` windowing, `PetPanelMetrics` (panel 128 > sprite 72), and
+centering are UNCHANGED. Steady-state headroom: 72 × 1.6 = 115.2pt < 128pt panel.
+**Screenshot gate PASSED** (orchestrator, 2026-06-06): done/error/waiting @1.6 + coding @0.7
+all full-bodied, no clipping — see `/tmp/pets-crop.png`.
+
+### Known v1 limitations (documented, not blockers)
+
+- **Reaction bounce at absolute max scale can clip transiently.** `PetView`'s per-pet
+  `.scaleEffect` compounds with `AnimatedSpriteView`'s internal reaction scale (`petMotion`).
+  Worst case `done`→`.celebrate` (1.25×) at scale 1.6 → 72×1.25×1.6 = 144pt > 128pt panel, so
+  the ~0.5s celebration bounce can hard-clip at the very max scale. Steady state is clean. The
+  0.7–1.6 clamp is spec-mandated; not narrowed for v1. Mitigation if needed later: tighten the
+  clamp max to ~1.4 (128/72/1.25), or apply scale below the reaction layer.
+- **DefaultsView `sound` toggle is effectively inert at runtime.** It correctly writes
+  `config.sound`, but the runtime audio gate is `isMuted` (menu-bar Mute) + per-pet
+  `soundEnabled`; nothing reads `config.sound` to drive playback (pre-existing wiring gap, not
+  a branch regression). Per-pet sound (PetDetailView) does work.
+- Dashboard windows / sliders / light-dark and the 🐾-click are GUI-interactive and were
+  verified by construction (clean launch, reviewed code, overlay-sync confirmed live via API
+  state change) rather than scripted UI clicks — confirm interactively if desired.
+
+### Dashboard smoke (run interactively)
+
+```bash
+./script/build_and_run.sh --verify         # leaves app on 127.0.0.1:47771
+.build/debug/agent-pets spawn --id d1 --name Demo --state coding --appearance agent-cat
+# Click 🐾 → dashboard opens; select Demo; stage animates; rename / change appearance /
+# state / size → the on-screen pet updates live. Edit a Default → config.json updates.
+.build/debug/agent-pets remove d1; pkill -x AgentPets
+```
 
 ## Resume Checklist
 
