@@ -3,7 +3,7 @@ import AgentPetsCore
 
 @MainActor
 final class DashboardModel: ObservableObject {
-    enum Selection: Equatable { case pet(String), defaults }
+    enum Selection: Hashable { case pet(String), defaults }
     @Published private(set) var pets: [PetSession] = []
     @Published var selection: Selection = .defaults
     @Published var defaults: AgentPetsConfig
