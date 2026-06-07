@@ -3,6 +3,9 @@ import AgentPetsCore
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let defaultLongRunningThresholdSeconds: Double = 45
+    private static let defaultDoneLingerSeconds: Double = 60
+
     let store = SessionStore(positionStore: JSONPetPositionStore.applicationSupportStore())
     let audioManager = AudioManager()
     private var server: LocalStatusServer?
@@ -23,8 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.simulator = FakeSessionSimulator(store: store)
 
         let config = PetConfigLoader.applicationSupportLoader().loadGlobal()
-        let longRunningThreshold = config?.longRunningThresholdSeconds ?? 45
-        let doneLinger = config?.doneLingerSeconds ?? 60
+        let longRunningThreshold = config?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
+        let doneLinger = config?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
 
         let longRunningMonitor = LongRunningMonitor(store: store, thresholdSeconds: longRunningThreshold)
         longRunningMonitor.start()
@@ -55,8 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 guard let self else { return }
                 let updated = PetConfigLoader.applicationSupportLoader().loadGlobal()
-                self.longRunningMonitor?.thresholdSeconds = updated?.longRunningThresholdSeconds ?? 45
-                self.doneLingerMonitor?.lingerSeconds = updated?.doneLingerSeconds ?? 60
+                self.longRunningMonitor?.thresholdSeconds = updated?.longRunningThresholdSeconds ?? Self.defaultLongRunningThresholdSeconds
+                self.doneLingerMonitor?.lingerSeconds = updated?.doneLingerSeconds ?? Self.defaultDoneLingerSeconds
             }
         })
 
