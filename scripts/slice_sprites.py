@@ -80,13 +80,23 @@ def square_pad_frame(frame: Image.Image) -> Image.Image:
     """
     w, h = frame.size
     side = max(w, h)
-    if w == side and h == side:
-        return frame.convert("RGBA")
+    return square_pad_to(frame, side)
 
-    padded = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    offset_x = (side - w) // 2
-    offset_y = (side - h) // 2
-    padded.paste(frame.convert("RGBA"), (offset_x, offset_y))
+
+def square_pad_to(frame: Image.Image, target_side: int) -> Image.Image:
+    """
+    Pad a frame to (target_side × target_side), centered on transparent RGBA.
+    Returns a new Image.  If already the right size, converts to RGBA only.
+    """
+    frame_rgba = frame.convert("RGBA")
+    w, h = frame_rgba.size
+    if w == target_side and h == target_side:
+        return frame_rgba
+
+    padded = Image.new("RGBA", (target_side, target_side), (0, 0, 0, 0))
+    offset_x = (target_side - w) // 2
+    offset_y = (target_side - h) // 2
+    padded.paste(frame_rgba, (offset_x, offset_y))
     return padded
 
 
@@ -189,6 +199,37 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
     # mapped to a state — still build them so the caller can use them)
     all_clip_names = set(clips_def.keys()) | referenced_clips
 
+    # --- Pass 1: determine raw (w, h) per clip to compute the global cell side ---
+    # global_side_raw = max over ALL clips of max(frameW, frameH).
+    # Every clip's frames will be padded to this single square so the manifest
+    # can declare a single frameWidth/frameHeight that is valid for every strip.
+    clip_raw_dims: dict[str, tuple[int, int]] = {}  # clip_name -> (raw_fw, raw_fh)
+    for clip_name in sorted(all_clip_names):
+        if clip_name not in clips_def:
+            continue
+        clip_def = clips_def[clip_name]
+        if "source" in clip_def:
+            src = clip_def["source"]
+            if not os.path.isabs(src):
+                src = os.path.join(base_dir, src)
+            img = Image.open(src)
+            n = int(clip_def["frames"])
+            raw_fw = img.width // n
+            raw_fh = img.height
+        elif "row" in clip_def:
+            raw_fw, raw_fh = grid_frame_w, grid_frame_h
+        else:
+            raise ValueError(
+                f"Clip '{clip_name}' must have either 'source' (per-file) or 'row' (grid)."
+            )
+        clip_raw_dims[clip_name] = (raw_fw, raw_fh)
+
+    if clip_raw_dims:
+        global_side_raw = max(max(fw, fh) for fw, fh in clip_raw_dims.values())
+    else:
+        global_side_raw = 1
+
+    # --- Pass 2: slice + pad to global_side_raw + upscale + write ---
     for clip_name in sorted(all_clip_names):
         if clip_name not in clips_def:
             # A state references a clip not defined — skip gracefully
@@ -226,15 +267,14 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
                 f"Clip '{clip_name}' must have either 'source' (per-file) or 'row' (grid)."
             )
 
-        # --- Square-pad + upscale each frame ---
-        side_raw = max(raw_fw, raw_fh)
+        # --- Pad all frames to global_side_raw, then upscale ---
         processed_frames = []
         for frame in raw_frames:
-            padded = square_pad_frame(frame)
+            padded = square_pad_to(frame, global_side_raw)
             scaled = upscale_nearest(padded, output_scale)
             processed_frames.append(scaled)
 
-        side_scaled = side_raw * output_scale
+        side_scaled = global_side_raw * output_scale
 
         # --- Assemble output strip ---
         out_strip = build_strip(processed_frames)
@@ -247,20 +287,9 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
     # Build manifest
     # ---------------------------------------------------------------------------
 
-    # The first clip that's defined determines the canonical side for the
-    # manifest's frameWidth/frameHeight (they must all be square).
-    # For mixed clips with different dimensions, each clip's file is correct,
-    # but the manifest frame dims follow the PRIMARY clip (idle → first state).
-    primary_clip_name = states_map.get("idle") or (
-        sorted(processed_clips.keys())[0] if processed_clips else "idle"
-    )
-    if primary_clip_name not in processed_clips:
-        # Fallback to first available
-        primary_clip_name = sorted(processed_clips.keys())[0] if processed_clips else "idle"
-
-    primary_side, _, _, _ = processed_clips.get(
-        primary_clip_name, (output_scale, 1, 6, True)
-    )
+    # All clips were padded to global_side_raw → all strips share the same cell side.
+    # global_side_scaled is the definitive frameWidth/frameHeight for the manifest.
+    global_side_scaled = global_side_raw * output_scale
 
     manifest_clips: dict = {}
     for state in AGENT_PET_STATES:
@@ -275,7 +304,7 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
         if clip_name is None:
             continue
 
-        side_scaled, n_frames, fps, orig_loop = processed_clips[clip_name]
+        _side_scaled, n_frames, fps, orig_loop = processed_clips[clip_name]
 
         # Per spec: "loop default = state != 'done'"
         # The "done" state is always non-looping regardless of the clip's own loop flag.
@@ -294,8 +323,8 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
     manifest = {
         "appearanceId": pet_id,
         "displayName": display_name,
-        "frameWidth": primary_side,
-        "frameHeight": primary_side,
+        "frameWidth": global_side_scaled,
+        "frameHeight": global_side_scaled,
         "scale": manifest_scale,
         "defaultClip": "idle",
         "clips": manifest_clips,
@@ -310,7 +339,7 @@ def process_recipe(recipe: dict, base_dir: str = ".") -> None:
     clip_list = ", ".join(sorted(processed_clips.keys()))
     print(
         f"[slice_sprites] {pet_id}: {len(processed_clips)} clips ({clip_list}) "
-        f"→ {output_dir}  [side={primary_side}px, scale={output_scale}x]"
+        f"→ {output_dir}  [side={global_side_scaled}px, scale={output_scale}x]"
     )
 
 

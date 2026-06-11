@@ -348,22 +348,29 @@ def test_mixed_recipe():
 
         slicer.process_recipe(recipe)
 
-        # idle clip: square (6x6) * scale=1, 3 frames → 18x6
-        idle_img = Image.open(os.path.join(output_dir, "idle.png"))
-        assert idle_img.size == (3 * 6, 6), f"idle size wrong: {idle_img.size}"
+        # global_side_raw = max(max(6,6), max(8,4)) = max(6, 8) = 8, scale=1 → side=8
+        global_side = 8
 
-        # run clip: non-square (8x4) → side=8, 4 frames → 32x8
+        # idle clip: 3 frames, each padded to global_side=8 → 24x8
+        idle_img = Image.open(os.path.join(output_dir, "idle.png"))
+        assert idle_img.size == (3 * global_side, global_side), (
+            f"idle size wrong: expected {(3 * global_side, global_side)}, got {idle_img.size}"
+        )
+
+        # run clip: 4 frames, each padded to global_side=8 → 32x8
         run_img = Image.open(os.path.join(output_dir, "run.png"))
-        assert run_img.size == (4 * 8, 8), f"run size wrong: {run_img.size}"
+        assert run_img.size == (4 * global_side, global_side), (
+            f"run size wrong: expected {(4 * global_side, global_side)}, got {run_img.size}"
+        )
 
         manifest_path = os.path.join(output_dir, "manifest.json")
         with open(manifest_path) as f:
             manifest = json.load(f)
-        # manifest frameWidth/Height are set from the FIRST clip processed;
-        # but the contract says all outputs are square and frameWidth==frameHeight.
-        # With mixed clips having different side values the manifest will use
-        # the idle clip's side (6). The run clip emits its own run.png correctly.
+        # All clips share the same global cell side, so manifest frameWidth == frameHeight == global_side.
         assert manifest["frameWidth"] == manifest["frameHeight"], "frameWidth != frameHeight"
+        assert manifest["frameWidth"] == global_side, (
+            f"manifest frameWidth expected {global_side}, got {manifest['frameWidth']}"
+        )
 
         print("  [PASS] test_mixed_recipe")
 

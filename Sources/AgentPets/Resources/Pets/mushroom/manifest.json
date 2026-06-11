@@ -1,8 +1,8 @@
 {
   "appearanceId": "mushroom",
   "displayName": "Mushroom",
-  "frameWidth": 87,
-  "frameHeight": 87,
+  "frameWidth": 120,
+  "frameHeight": 120,
   "scale": 1,
   "defaultClip": "idle",
   "clips": {
@@ -37,15 +37,15 @@
       "loop": false
     },
     "blocked": {
-      "file": "hurt.png",
-      "frames": 1,
-      "fps": 4,
+      "file": "attack.png",
+      "frames": 13,
+      "fps": 10,
       "loop": true
     },
     "error": {
-      "file": "die.png",
-      "frames": 6,
-      "fps": 8,
+      "file": "attack.png",
+      "frames": 13,
+      "fps": 10,
       "loop": true
     },
     "long_running": {
