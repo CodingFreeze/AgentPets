@@ -1,0 +1,58 @@
+{
+  "appearanceId": "ghost",
+  "displayName": "Ice Spirit",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "scale": 1,
+  "defaultClip": "idle",
+  "clips": {
+    "idle": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "coding": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "researching": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "waiting_for_user": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "done": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": false
+    },
+    "blocked": {
+      "file": "attack.png",
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "error": {
+      "file": "death.png",
+      "frames": 9,
+      "fps": 8,
+      "loop": true
+    },
+    "long_running": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

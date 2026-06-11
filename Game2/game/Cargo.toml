@@ -1,0 +1,11 @@
+[package]
+name = "village2"
+version = "0.1.0"
+edition = "2021"
+description = "AgentPets Village 2 — the comprehensive Animal Crossing-inspired game, on the Burrow engine."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+burrow = { path = "../engine" }

@@ -1,0 +1,58 @@
+{
+  "appearanceId": "eye",
+  "displayName": "Floating Eye",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "scale": 1,
+  "defaultClip": "idle",
+  "clips": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "coding": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "researching": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "waiting_for_user": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "done": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": false
+    },
+    "blocked": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "error": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "long_running": {
+      "file": "idle.png",
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    }
+  }
+}

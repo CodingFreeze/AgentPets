@@ -1,0 +1,7 @@
+[package]
+name = "burrow"
+version = "0.1.0"
+edition = "2021"
+description = "Burrow: a from-scratch 2D game engine for AgentPets Village 2. Zero dependencies; targets wasm32-unknown-unknown via a hand-rolled extern C ABI."
+
+[dependencies]

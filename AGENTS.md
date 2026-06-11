@@ -96,3 +96,27 @@ sprites as its villager cast. It is fully independent of the Swift targets — n
 - Saves are versioned `localStorage` JSON merged over fresh defaults
   (`village.state.js` `deserialize`) — add new fields with safe defaults, never break
   old saves.
+
+## AgentPets Village 2 + Burrow engine (`Game2/`)
+
+`Game2/` is a Cargo workspace: `burrow` (a from-scratch 2D engine, **zero crate
+dependencies**, targets `wasm32-unknown-unknown` through a hand-rolled `extern "C"` ABI
+with **zero wasm imports**) and `village2` (the comprehensive Animal Crossing-inspired
+game). The JS host is `Game2/web/host.js`. The v1 JS game in `Game/` stays playable and
+untouched.
+
+- Verify with `cd Game2 && cargo test` (73 native tests) and
+  `node --test "Game2/tests-node/*.test.mjs"` (headless sessions driving the actual
+  wasm — Node can instantiate it because the ABI imports nothing). Keep both green.
+- Build/ship with `Game2/build.sh`: regenerates sprite tables
+  (`tools/gen_sprites.py` — keeps `game/src/data/sprites_gen.rs` and
+  `web/sprites.host.js` in lockstep with the `Game/assets/pets` manifests), compiles
+  release wasm, base64-embeds it into `web/game.wasm.js` (so `file://` works), and
+  syncs sprite assets. The generated `web/game.wasm.js` IS committed so a clone plays
+  with no toolchain — rerun `build.sh` and commit it after Rust changes.
+- ABI invariants (engine/src/platform.rs + web/host.js must agree): draw commands are
+  12 f32s; `Sfx` repr(u32) ids match host's SFX table; key codes match
+  `Button::from_code` and host `KEY_CODES`. Saves are versioned JSON in localStorage
+  key `agentpets-village2-save`, merged over defaults — never break old saves.
+- Engine code never touches browser APIs; if it can't run under `cargo test`, it
+  doesn't belong in `engine/` or `game/`.
