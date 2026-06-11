@@ -1,0 +1,58 @@
+{
+  "appearanceId": "rabbit",
+  "displayName": "Rabbit",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "scale": 1,
+  "defaultClip": "idle",
+  "clips": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "coding": {
+      "file": "run.png",
+      "frames": 6,
+      "fps": 12,
+      "loop": true
+    },
+    "researching": {
+      "file": "hop.png",
+      "frames": 10,
+      "fps": 9,
+      "loop": true
+    },
+    "waiting_for_user": {
+      "file": "idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "done": {
+      "file": "hop.png",
+      "frames": 10,
+      "fps": 9,
+      "loop": false
+    },
+    "blocked": {
+      "file": "idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "error": {
+      "file": "idle.png",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "long_running": {
+      "file": "hop.png",
+      "frames": 10,
+      "fps": 9,
+      "loop": true
+    }
+  }
+}

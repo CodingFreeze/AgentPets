@@ -76,3 +76,23 @@ Full procedure + gotchas: `docs/superpowers/agent-pets-working-handoff.md` → "
 - `docs/superpowers/2026-06-07-followups.md` — prioritized backlog + every known caveat.
 - `docs/superpowers/agent-pets-working-handoff.md` — running handoff (dashboard + roster details).
 - `docs/superpowers/agent-pets-progress-tracker.md` — milestone status.
+
+## AgentPets Village (standalone browser game)
+
+`Game/` contains **AgentPets Village**, a self-contained Animal Crossing-inspired browser
+game (plain HTML5/JS, zero dependencies, no build step) that reuses the CC0 creature
+sprites as its villager cast. It is fully independent of the Swift targets — nothing in
+`Package.swift` references it, and it must stay launchable on its own
+(`./Game/play.sh` or opening `Game/index.html`).
+
+- Verify with `node --test "Game/tests/*.test.mjs"` (logic suite + headless boot smoke
+  test; needs Node 18+). Keep this green like `swift test`.
+- Pure logic lives in `Game/js/village.*.js` (browser `VG` namespace + CommonJS exports
+  for the tests); browser-only code in `Game/js/engine.*.js`, `ui.js`, `main.js`.
+  Classic scripts only — no ES modules, so `file://` keeps working.
+- `Game/assets/pets/` is a copy of `Sources/AgentPets/Resources/Pets/` (plus
+  `Game/js/sprites.data.js`, generated from the manifests). If roster art changes,
+  refresh the copies.
+- Saves are versioned `localStorage` JSON merged over fresh defaults
+  (`village.state.js` `deserialize`) — add new fields with safe defaults, never break
+  old saves.

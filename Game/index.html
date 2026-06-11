@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgentPets Village</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="ui"></div>
+  <div id="loading">Loading sprites…</div>
+
+  <!-- Pure logic (shared with the Node test suite) -->
+  <script src="js/village.core.js"></script>
+  <script src="js/village.time.js"></script>
+  <script src="js/village.items.js"></script>
+  <script src="js/village.worldgen.js"></script>
+  <script src="js/village.state.js"></script>
+  <script src="js/village.fishing.js"></script>
+  <script src="js/village.dialogue.js"></script>
+  <script src="js/village.npc.js"></script>
+  <script src="js/sprites.data.js"></script>
+  <!-- Browser engine + UI -->
+  <script src="js/engine.assets.js"></script>
+  <script src="js/engine.input.js"></script>
+  <script src="js/engine.audio.js"></script>
+  <script src="js/engine.render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
