@@ -47,9 +47,12 @@ struct PetStageView: View {
     /// Re-key the idle loop whenever inputs that should restart it change.
     private var timerKey: String { "\(appearanceId)-\(state.rawValue)-\(reduceMotion)" }
 
-    /// Idle reaction mirroring the prototype's intent:
+    /// Idle reaction for non-busy states only.
+    ///
+    /// The caller's `isBusy` guard (`continue`s on `.coding/.researching/.longRunning`)
+    /// ensures this is never reached for busy states, so those cases are unreachable.
     /// done -> celebrate, error/blocked -> shake (nudge), waitingForUser -> look (nudge),
-    /// coding/researching -> active (small nudge). Busy states are filtered out before this is called.
+    /// idle -> gentle pulse.
     private func reaction(for state: AgentPetState, toggle: Bool) -> PetReaction {
         switch state {
         case .done:
@@ -58,10 +61,11 @@ struct PetStageView: View {
             return .nudge(x: toggle ? 5 : -5, y: 0)
         case .waitingForUser:
             return .nudge(x: toggle ? 6 : -6, y: 0)
-        case .coding, .researching:
-            return .nudge(x: toggle ? 3 : -3, y: 0)
-        case .idle, .longRunning:
+        case .idle:
             return .pulse(peakScale: 1.05)
+        case .coding, .researching, .longRunning:
+            // Unreachable: the isBusy guard filters these out before this function is called.
+            preconditionFailure("reaction(for:) called with busy state \(state)")
         }
     }
 }
