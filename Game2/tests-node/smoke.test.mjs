@@ -13,10 +13,17 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const WASM_PATH = path.join(dir, "..", "target", "wasm32-unknown-unknown", "release", "village2.wasm");
+const REL = ["wasm32-unknown-unknown", "release", "village2.wasm"];
+// The target dir can be redirected by CARGO_TARGET_DIR, so check that first,
+// then fall back to the default in-tree location.
+const WASM_CANDIDATES = [
+  process.env.CARGO_TARGET_DIR && path.join(process.env.CARGO_TARGET_DIR, ...REL),
+  path.join(dir, "..", "target", ...REL),
+].filter(Boolean);
+const WASM_PATH = WASM_CANDIDATES.find(existsSync) ?? WASM_CANDIDATES.at(-1);
 
 function loadWasm() {
-  assert.ok(existsSync(WASM_PATH), `missing ${WASM_PATH} — run Game2/build.sh first`);
+  assert.ok(existsSync(WASM_PATH), `missing village2.wasm (looked in ${WASM_CANDIDATES.join(", ")}) — run Game2/build.sh first`);
   const module = new WebAssembly.Module(readFileSync(WASM_PATH));
   assert.equal(WebAssembly.Module.imports(module).length, 0, "zero-import ABI");
   return new WebAssembly.Instance(module, {}).exports;
