@@ -1,0 +1,58 @@
+{
+  "appearanceId": "bear",
+  "displayName": "Bear",
+  "frameWidth": 128,
+  "frameHeight": 128,
+  "scale": 1,
+  "defaultClip": "idle",
+  "clips": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "coding": {
+      "file": "run.png",
+      "frames": 5,
+      "fps": 10,
+      "loop": true
+    },
+    "researching": {
+      "file": "walk.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "waiting_for_user": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "done": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 6,
+      "loop": false
+    },
+    "blocked": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "error": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "long_running": {
+      "file": "walk.png",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

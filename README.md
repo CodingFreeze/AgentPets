@@ -9,6 +9,8 @@ A native macOS companion that gives every coding-agent session its own animated 
 - A menu-bar dashboard to name pets, pick appearances, set scale, and toggle sound per pet or globally.
 - A 12-creature pixel roster (fox, wolf, bear, deer, rabbit, boar, parrot, slime, mushroom, eye, ice spirit, robot), all CC0 art.
 - A local HTTP API and `agent-pets` CLI for scripting, plus an MCP server so agents can set their own status.
+- **[AgentPets Village](Game/README.md)** — a standalone, Animal Crossing-inspired browser game starring the same creature roster. Launches on its own, no pets (or macOS) required: `./Game/play.sh`.
+- **[AgentPets Village 2](Game2/README.md)** — the comprehensive sequel on **Burrow**, a from-scratch Rust→WASM game engine (zero dependencies): museum, villager schedules, weather, planting, town building. `./Game2/play.sh`.
 
 Everything runs locally. No network calls leave your machine; the only socket is a loopback API on `127.0.0.1:47771`.
 
@@ -59,6 +61,28 @@ Claude Code pre-tool / post-tool / stop hooks call `agent-pets hook`, which maps
 - Global config: `~/Library/Application Support/AgentPets/config.json`
 - Per-project overrides: `.agentpets.json` in a project root
 - Pet positions persist across launches and snap to monitors.
+
+## AgentPets Village 1 & 2 (standalone games)
+
+The repo also ships [AgentPets Village](Game/README.md), a cozy Animal Crossing-inspired
+life sim that reuses the pet roster as its villager cast. It is completely independent of
+the overlay app — plain HTML5/JS, no build step, works on any OS:
+
+```bash
+./Game/play.sh                          # v1 (vanilla JS): serve + open browser
+node --test "Game/tests/*.test.mjs"     # v1 test suite (Node 18+)
+
+./Game2/play.sh                         # v2 (Rust → WASM on the Burrow engine)
+cd Game2 && cargo test                  # v2 native test suite (73 tests)
+node --test "Game2/tests-node/*.test.mjs"  # headless sessions vs the real wasm
+```
+
+Fish, catch bugs, dig fossils, befriend the villagers, pay off your loan to a robot bank,
+and decorate your house — on a real-time clock with real seasons. Village 2 adds a museum
+with donations and fossil assessment, villager daily schedules with pathfinding, weather,
+planting and tree-chopping, paths and outdoor decoration, and seasonal events — all on
+[Burrow](Game2/README.md), a from-scratch Rust game engine compiled to WebAssembly with a
+hand-rolled zero-import ABI (no wasm-bindgen, no crates at all).
 
 ## Sprites
 

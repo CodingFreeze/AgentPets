@@ -13,3 +13,6 @@ __pycache__/
 
 # ruflo runtime state — never commit
 .claude-flow/
+
+# Rust build artifacts (Game2 / Burrow engine)
+Game2/target/
