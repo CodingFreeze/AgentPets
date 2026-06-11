@@ -72,6 +72,11 @@ final class HookSettingsMergerTests: XCTestCase {
         XCTAssertTrue(HookSettingsMerger.isAgentPetsHookCommand("/usr/local/bin/agent-pets hook"))
         XCTAssertTrue(HookSettingsMerger.isAgentPetsHookCommand("/Users/x/.build/debug/agent-pets hook"))
         XCTAssertTrue(HookSettingsMerger.isAgentPetsHookCommand("  /some/path/agent-pets hook  "))
+        // Quoted path containing a space (the real install case under "Application Support").
+        XCTAssertTrue(HookSettingsMerger.isAgentPetsHookCommand(
+            "'/Users/x/Library/Application Support/AgentPets/bin/agent-pets' hook"))
+        XCTAssertTrue(HookSettingsMerger.isAgentPetsHookCommand(
+            "\"/Users/x/Library/Application Support/AgentPets/bin/agent-pets\" hook"))
     }
 
     func testIsAgentPetsHookCommand_nonMatchingCases() {

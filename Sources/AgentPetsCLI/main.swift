@@ -388,7 +388,13 @@ struct AgentPetsCLI {
     /// copy (see `stableBinURL`) so it works regardless of the user's PATH or where this
     /// project lives on disk.
     private func hookInstallCommand() -> String {
-        return "\(stableBinURL.standardizedFileURL.path) hook"
+        // Shell-quote: the stable path lives under "Application Support", which contains a
+        // space. Claude Code runs hook commands through a shell, so an unquoted path is split
+        // on the space and fails with exit 127 (pet never spawns). Single-quote and escape any
+        // embedded single quotes so the whole path stays one argument.
+        let path = stableBinURL.standardizedFileURL.path
+        let escaped = path.replacingOccurrences(of: "'", with: "'\\''")
+        return "'\(escaped)' hook"
     }
 
     private func parseState(_ raw: String) throws -> AgentPetState {

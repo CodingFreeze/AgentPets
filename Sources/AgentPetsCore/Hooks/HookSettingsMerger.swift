@@ -12,7 +12,15 @@ public enum HookSettingsMerger {
     public static func isAgentPetsHookCommand(_ command: String) -> Bool {
         let trimmed = command.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasSuffix(" hook") else { return false }
-        let pathPart = String(trimmed.dropLast(" hook".count)).trimmingCharacters(in: .whitespaces)
+        var pathPart = String(trimmed.dropLast(" hook".count)).trimmingCharacters(in: .whitespaces)
+        // The emitted command shell-quotes the path (it may contain spaces, e.g.
+        // "Application Support"). Strip a matching pair of surrounding quotes before
+        // taking the last path component so quoted and unquoted forms both match.
+        if pathPart.count >= 2,
+           let first = pathPart.first, let last = pathPart.last,
+           first == last, first == "'" || first == "\"" {
+            pathPart = String(pathPart.dropFirst().dropLast())
+        }
         guard !pathPart.isEmpty else { return false }
         return (pathPart as NSString).lastPathComponent == "agent-pets"
     }
