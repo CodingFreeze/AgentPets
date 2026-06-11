@@ -10,3 +10,6 @@ Sources/AgentPets/Resources/Sounds/downloads/
 /downloads/
 
 __pycache__/
+
+# ruflo runtime state — never commit
+.claude-flow/

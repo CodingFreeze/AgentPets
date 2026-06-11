@@ -383,7 +383,7 @@ swift test
 ## Handoff Prompt (paste into execution chat)
 
 ```text
-Implement Agent Pets full experience in /Users/abdullahrana/Documents/Pets.
+Implement Agent Pets full experience in ~/Pets.
 
 Read first:
 - docs/superpowers/plans/2026-06-05-agent-pets-full-experience.md

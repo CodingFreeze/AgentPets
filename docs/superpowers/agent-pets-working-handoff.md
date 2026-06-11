@@ -4,7 +4,7 @@ Updated: 2026-06-07 (Codex finish pass)
 
 ## Workspace
 
-- Repo: `/Users/abdullahrana/Documents/Pets`
+- Repo: `~/Pets`
 - Branch shown by git: `main`
 - Current feature label: `feature/full-experience` also points at Cursor's commit
 - Cursor commit under review/fix: `5a93e13 feat: complete pet-first experience`

@@ -335,6 +335,17 @@ struct AgentPetsCLI {
             return
         }
 
+        // Place a stable copy of the CLI so the hook keeps resolving if this project
+        // directory is later moved, renamed, or cleaned (`swift package clean`).
+        if install {
+            do {
+                try installStableBinary()
+            } catch {
+                throw CLIError.server(
+                    "failed to install agent-pets binary to \(stableBinURL.path): \(error.localizedDescription)")
+            }
+        }
+
         try FileManager.default.createDirectory(
             at: settingsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fileExists {
@@ -348,12 +359,36 @@ struct AgentPetsCLI {
         print("\(install ? "installed" : "uninstalled") AgentPets hooks in \(settingsURL.path)")
     }
 
-    /// The command Claude Code will run for each hook event. Uses the resolved CLI path so
-    /// it works regardless of the user's PATH.
+    /// Stable, project-independent location the CLI is copied to during install-hooks.
+    /// Lives beside the app's config so it survives moving or rebuilding this source tree —
+    /// the Claude Code hook keeps resolving even if the project directory is relocated.
+    private var stableBinURL: URL {
+        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        return URL(fileURLWithPath: home)
+            .appendingPathComponent("Library/Application Support/AgentPets/bin/agent-pets")
+    }
+
+    /// Copy the currently-running executable to `stableBinURL` and mark it executable, so the
+    /// installed hook never points into a movable build directory. No-op if we are already
+    /// running the stable copy.
+    private func installStableBinary() throws {
+        let invoked = ProcessInfo.processInfo.arguments.first ?? "agent-pets"
+        let source = URL(fileURLWithPath: invoked).resolvingSymlinksInPath().standardizedFileURL
+        let dest = stableBinURL.standardizedFileURL
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if source.path != dest.path {
+            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+            try fm.copyItem(at: source, to: dest)
+        }
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dest.path)
+    }
+
+    /// The command Claude Code will run for each hook event. Points at the stable installed
+    /// copy (see `stableBinURL`) so it works regardless of the user's PATH or where this
+    /// project lives on disk.
     private func hookInstallCommand() -> String {
-        let executable = ProcessInfo.processInfo.arguments.first ?? "agent-pets"
-        let resolved = URL(fileURLWithPath: executable).standardizedFileURL.path
-        return "\(resolved) hook"
+        return "\(stableBinURL.standardizedFileURL.path) hook"
     }
 
     private func parseState(_ raw: String) throws -> AgentPetState {

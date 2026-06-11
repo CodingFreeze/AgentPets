@@ -38,7 +38,7 @@ Then use this workflow:
 Paste this into the implementation chat:
 
 ```text
-We are implementing Agent Pets in /Users/abdullahrana/Documents/Pets.
+We are implementing Agent Pets in ~/Pets.
 
 Use Superpowers. Start by reading:
 - agent-pets-project-brief.md
