@@ -1,5 +1,7 @@
 # Agent Pets
 
+> 🪴 **A fun side project (unfinished).** I built this as a playful way to give **Claude Code** sessions their own on-screen pets — the way Codex has its little companion. It never got fully finished; I'll likely come back to it down the line (if Fable returns, or with GPT 5.6) when I have the time.
+
 A native macOS companion that gives every coding-agent session its own animated pixel-art pet. Each pet lives on top of your desktop and reflects what its session is doing — idle, coding, researching, waiting on you, done, blocked, or errored — through sprite animation, glow, and optional sound. Ambient, glanceable status for multiple Claude Code or Codex sessions without switching windows.
 
 ## What it does
