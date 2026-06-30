@@ -1407,11 +1407,7 @@ impl PlayState {
             return None;
         }
 
-        if probe {
-            None
-        } else {
-            None
-        }
+        None
     }
 
     fn interact_house(&mut self, ctx: &mut Ctx, probe: bool) -> Option<String> {
