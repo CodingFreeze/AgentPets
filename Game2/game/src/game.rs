@@ -36,7 +36,7 @@ pub struct Game {
 }
 
 enum GameMode {
-    Title(TitleState),
+    Title(Box<TitleState>),
     Playing(Box<PlayState>),
 }
 
@@ -44,7 +44,7 @@ impl App for Game {
     fn init(ctx: &mut Ctx) -> Game {
         let saved = ctx.loaded_save.as_deref().and_then(SaveState::from_json);
         Game {
-            mode: GameMode::Title(TitleState::new(saved, ctx.boot_seed)),
+            mode: GameMode::Title(Box::new(TitleState::new(saved, ctx.boot_seed))),
         }
     }
 
