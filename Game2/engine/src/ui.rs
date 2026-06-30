@@ -198,4 +198,28 @@ mod tests {
         }
         assert_eq!(lines.join(" "), "the quick brown fox jumps over the lazy dog");
     }
+
+    /// G2-007 characterization: `after % 3 == 0` was replaced by
+    /// `after.is_multiple_of(3)` — identical for usize. Pin the observable
+    /// cadence: at 20 ms/tick the delta is 20 * 0.055 = 1.1 chars (floor→1),
+    /// so blips must fire at chars 3 and 6 and be silent at 1, 2, 4, 5.
+    #[test]
+    fn typewriter_tick_fires_at_multiples_of_three_g2_007() {
+        let mut tw = Typewriter::new("Speaker", vec!["abcdefghij".into()]); // 10 chars
+        let dt = 20.0_f32; // 1.1 chars/tick → floored to 1 per tick
+
+        let r1 = tw.tick(dt); // before=0, after=1  → 1 % 3 ≠ 0
+        let r2 = tw.tick(dt); // before=1, after=2  → 2 % 3 ≠ 0
+        let r3 = tw.tick(dt); // before=2, after=3  → 3 % 3 = 0 ← blip
+        let r4 = tw.tick(dt); // before=3, after=4  → 4 % 3 ≠ 0
+        let r5 = tw.tick(dt); // before=4, after=5  → 5 % 3 ≠ 0
+        let r6 = tw.tick(dt); // before=5, after=6  → 6 % 3 = 0 ← blip
+
+        assert!(!r1, "char 1: no sound blip");
+        assert!(!r2, "char 2: no sound blip");
+        assert!(r3, "char 3: blip fires at first multiple-of-3");
+        assert!(!r4, "char 4: no blip");
+        assert!(!r5, "char 5: no blip");
+        assert!(r6, "char 6: blip fires at second multiple-of-3");
+    }
 }

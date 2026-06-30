@@ -2549,6 +2549,188 @@ mod tests {
         assert_eq!(play.scene, Scene::Village, "walked back out");
     }
 
+    // ---- backfill characterization tests (added for cleanup verification) --------
+
+    /// Find a clear grass tile the player can face: no tree, rock, water, building
+    /// door, or board. Returns (player_x, player_y, face_x, face_y) where the
+    /// player stands one tile south of the face tile and faces north ("up").
+    fn find_clear_facing_tile(play: &PlayState) -> Option<(f32, f32, i32, i32)> {
+        for y in 4..play.world.h - 12 {
+            for x in 4..play.world.w - 4 {
+                if !play.tile_free_for_props(x, y) {
+                    continue;
+                }
+                if play.world.water_kind(x, y).is_some() {
+                    continue;
+                }
+                if play.world.buildings.iter().any(|b| b.door == (x, y)) {
+                    continue;
+                }
+                if !play.walkable_village(x, y + 1) {
+                    continue;
+                }
+                return Some((x as f32, (y + 1) as f32, x, y));
+            }
+        }
+        None
+    }
+
+    /// Erase drops, shells, weeds, dig spots, stumps, outdoor, and planted from
+    /// the given tiles; also hide all NPCs and clear bugs.
+    fn clear_tile_state(play: &mut PlayState, tiles: &[(i32, i32)]) {
+        play.st.drops.retain(|d| !tiles.contains(&(d.x, d.y)));
+        play.st.daily.shells.retain(|s| !tiles.contains(s));
+        play.st.daily.weeds.retain(|s| !tiles.contains(s));
+        play.st.daily.dig_spots.retain(|(x, y, _)| !tiles.contains(&(*x, *y)));
+        play.st.stumps.retain(|s| !tiles.contains(s));
+        play.st.outdoor.retain(|o| !tiles.contains(&(o.x, o.y)));
+        play.st.planted.retain(|p| !tiles.contains(&(p.x, p.y)));
+        play.bugs.clear();
+        for n in play.npcs.iter_mut() {
+            n.visible = false;
+        }
+    }
+
+    /// G2-002 characterization: `if probe { None } else { None }` at the end of
+    /// interact_village was collapsed to bare `None`. Both branches always returned
+    /// None, so the empty-tile code path must return None for both probe values.
+    #[test]
+    fn interact_village_returns_none_on_empty_tile_g2_002() {
+        let (mut play, mut ctx) = start_play(10);
+        play.mode = Mode::Play;
+        play.st.tool = String::new();
+
+        let (px, py, fx, fy) =
+            find_clear_facing_tile(&play).expect("test world has a clear tile");
+        play.st.x = px;
+        play.st.y = py;
+        play.st.dir = "up".into();
+
+        let here = (px as i32, py as i32);
+        let face = (fx, fy);
+        clear_tile_state(&mut play, &[here, face]);
+
+        assert_eq!(
+            play.interact(&mut ctx, true),
+            None,
+            "G2-002: probe=true on empty tile → None"
+        );
+        assert_eq!(
+            play.interact(&mut ctx, false),
+            None,
+            "G2-002: probe=false on empty tile → None"
+        );
+    }
+
+    /// G2-003 characterization: nested guards
+    ///   outer `!p.grown(&today) || !p.is_tree()`
+    ///   inner `p.is_tree()    || !p.grown(&today)`
+    /// collapsed to just `!p.grown(&today)` — Boolean-equivalent for all
+    /// (grown, is_tree) combinations. Observable: a fresh (non-grown) tree at
+    /// the facing tile returns "It's still growing…" on probe and None on
+    /// action; a grown tree routes through the tree-shake branch instead.
+    #[test]
+    fn non_grown_plant_returns_growing_hint_g2_003() {
+        let (mut play, mut ctx) = start_play(10);
+        play.mode = Mode::Play;
+        play.st.tool = String::new();
+
+        let (px, py, fx, fy) =
+            find_clear_facing_tile(&play).expect("test world has a clear tile");
+        play.st.x = px;
+        play.st.y = py;
+        play.st.dir = "up".into();
+
+        let here = (px as i32, py as i32);
+        let face = (fx, fy);
+        clear_tile_state(&mut play, &[here, face]);
+
+        let today = play.st.daily.key.clone();
+
+        // Case A: non-grown tree (planted today — needs 4 days)
+        play.st.planted.push(Plant {
+            kind: "tree:plain".into(),
+            x: fx,
+            y: fy,
+            day: today.clone(),
+            shaken: String::new(),
+        });
+        assert_eq!(
+            play.interact(&mut ctx, true).as_deref(),
+            Some("It's still growing…"),
+            "G2-003: non-grown plant probe → growing hint"
+        );
+        assert_eq!(
+            play.interact(&mut ctx, false),
+            None,
+            "G2-003: non-grown plant action → None"
+        );
+
+        // Case B: grown tree (planted 5 days ago) → must NOT hit "still growing"
+        let last = play.st.planted.len() - 1;
+        play.st.planted[last].day = "2026-06-06".into(); // 5 days before ctx date 2026-06-11
+        let grown_hint = play.interact(&mut ctx, true);
+        assert_ne!(
+            grown_hint.as_deref(),
+            Some("It's still growing…"),
+            "G2-003: grown tree must not return still-growing hint"
+        );
+    }
+
+    /// G2-005 characterization: GameMode::Title now holds Box<TitleState> instead
+    /// of a bare TitleState. The Box indirection must be transparent: init creates
+    /// Title mode, idle frames stay in Title, and pressing A on the start row
+    /// transitions to Playing carrying the typed name.
+    #[test]
+    fn title_state_box_wraps_and_transitions_g2_005() {
+        let mut ctx = ctx_at(10);
+        let mut game = Game::init(&mut ctx);
+
+        assert!(
+            matches!(game.mode, GameMode::Title(_)),
+            "G2-005: Game::init → Title mode"
+        );
+
+        // Idle frame: no keys → stays in Title
+        game.frame(&mut ctx);
+        ctx.input.end_frame();
+        assert!(
+            matches!(game.mode, GameMode::Title(_)),
+            "G2-005: idle frame stays in Title"
+        );
+
+        // Type a name, then navigate to the start row and confirm
+        for c in "Pixel".chars() {
+            ctx.input.char_event(c);
+        }
+        game.frame(&mut ctx);
+        ctx.input.end_frame();
+
+        // No save → 4 rows (name / village / species / start); Down three times
+        for _ in 0..3 {
+            ctx.input.key_event(2, true); // Down
+            game.frame(&mut ctx);
+            ctx.input.end_frame();
+            ctx.input.key_event(2, false);
+        }
+
+        ctx.input.key_event(5, true); // A on "Start new village"
+        ctx.draw.clear();
+        game.frame(&mut ctx);
+        ctx.input.end_frame();
+
+        assert!(
+            matches!(game.mode, GameMode::Playing(_)),
+            "G2-005: start row A → Title transitions to Playing via Box<TitleState>"
+        );
+        if let GameMode::Playing(ref p) = game.mode {
+            assert_eq!(
+                p.st.name, "Pixel",
+                "G2-005: player name carried from TitleState into SaveState"
+            );
+        }
+    }
+
     #[test]
     fn title_flow_creates_a_game() {
         let mut ctx = ctx_at(10);
