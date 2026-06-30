@@ -1260,14 +1260,12 @@ impl PlayState {
 
         // growing things
         if let Some(p) = self.st.planted.iter().find(|p| (p.x, p.y) == face) {
-            if !p.grown(&today) || !p.is_tree() {
-                if p.is_tree() || !p.grown(&today) {
-                    if probe {
-                        return Some("It's still growing…".into());
-                    }
-                    push_toast(&mut self.toasts, "🌱 Give it a few days.", false);
-                    return None;
+            if !p.grown(&today) {
+                if probe {
+                    return Some("It's still growing…".into());
                 }
+                push_toast(&mut self.toasts, "🌱 Give it a few days.", false);
+                return None;
             }
         }
 
