@@ -261,7 +261,7 @@
     SAVE_VERSION, POCKET_SLOTS, LOANS, FRUIT_REGROW_DAYS, HOUSE_NAMES,
     newGame, addItem, removeItem, countItem, pocketsFull,
     sellSlot, buyItem, loanRemaining, payLoan, houseName, houseSize,
-    registerCatch, dailyRefresh, daysBetween, serialize, deserialize,
+    registerCatch, dailyRefresh, serialize, deserialize,
   };
   VG.state = state;
   if (typeof module !== "undefined" && module.exports) module.exports = state;
