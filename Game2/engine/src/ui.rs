@@ -109,7 +109,7 @@ impl Typewriter {
         let before = self.shown as usize;
         self.shown += dt_ms * 0.055; // ~55 chars/sec
         let after = (self.shown as usize).min(self.line_len());
-        after > before && after % 3 == 0
+        after > before && after.is_multiple_of(3)
     }
 
     /// Player pressed A.
