@@ -36,7 +36,7 @@ pub struct Game {
 }
 
 enum GameMode {
-    Title(TitleState),
+    Title(Box<TitleState>),
     Playing(Box<PlayState>),
 }
 
@@ -44,7 +44,7 @@ impl App for Game {
     fn init(ctx: &mut Ctx) -> Game {
         let saved = ctx.loaded_save.as_deref().and_then(SaveState::from_json);
         Game {
-            mode: GameMode::Title(TitleState::new(saved, ctx.boot_seed)),
+            mode: GameMode::Title(Box::new(TitleState::new(saved, ctx.boot_seed))),
         }
     }
 
@@ -1260,14 +1260,12 @@ impl PlayState {
 
         // growing things
         if let Some(p) = self.st.planted.iter().find(|p| (p.x, p.y) == face) {
-            if !p.grown(&today) || !p.is_tree() {
-                if p.is_tree() || !p.grown(&today) {
-                    if probe {
-                        return Some("It's still growing…".into());
-                    }
-                    push_toast(&mut self.toasts, "🌱 Give it a few days.", false);
-                    return None;
+            if !p.grown(&today) {
+                if probe {
+                    return Some("It's still growing…".into());
                 }
+                push_toast(&mut self.toasts, "🌱 Give it a few days.", false);
+                return None;
             }
         }
 
@@ -1407,11 +1405,7 @@ impl PlayState {
             return None;
         }
 
-        if probe {
-            None
-        } else {
-            None
-        }
+        None
     }
 
     fn interact_house(&mut self, ctx: &mut Ctx, probe: bool) -> Option<String> {
